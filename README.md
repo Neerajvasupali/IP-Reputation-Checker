@@ -49,7 +49,7 @@ When an unfamiliar IP address appears in a log or an alert, checking it often me
 
 This project aims to show the results from more than one provider on a single page, explain disagreements in plain language and be clear about what is not known.
 
-## Current Features (Phase 3)
+## Current Features (Phase 4)
 
 These features are implemented and working:
 
@@ -63,6 +63,7 @@ These features are implemented and working:
 - Plain English explanation when providers agree or disagree
 - Friendly error messages when either provider is unavailable
 - One provider continues to work when the other is unavailable
+- CSV report download with OWASP formula injection protection
 
 ## Planned Features
 
@@ -107,7 +108,7 @@ Things to know about using these services:
 | 1 | Project setup, basic Flask application and IP validation | **Done** |
 | 2 | AbuseIPDB integration | **Done** |
 | 3 | VirusTotal integration and result comparison | **Done** |
-| 4 | CSV report export | Not started |
+| 4 | CSV report export | **Done** |
 | 5 | Dashboard refinement, testing and documentation | Not started |
 
 See [PLAN.md](PLAN.md) for the details of each phase.

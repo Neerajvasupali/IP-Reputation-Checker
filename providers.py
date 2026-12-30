@@ -30,7 +30,10 @@ def check_ip_with_abuseipdb(ip_address):
         "Accept": "application/json",
     }
 
-    # maxAgeInDays=30 is the maximum for free AbuseIPDB accounts.
+    # maxAgeInDays=30 is the default and minimum for the single-IP check endpoint.
+    # The single-IP check endpoint supports maxAgeInDays from 1 to 365 (no plan-specific limit).
+    # The check-block endpoint (CIDR networks) has plan-specific limits: free=30, basic=60, premium=365.
+    # We use 30 to limit results to recent reports and reduce response size.
     params = {
         "ipAddress": ip_address,
         "maxAgeInDays": 30,

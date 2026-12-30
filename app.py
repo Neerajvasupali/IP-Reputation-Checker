@@ -1,12 +1,61 @@
 """Flask application for IP Reputation Checker."""
 
-from flask import Flask, render_template, request
+import csv
+import io
+from datetime import datetime, timezone
+
+from flask import Flask, make_response, render_template, request, session
 
 from validator import is_valid_public_ipv4
 from providers import check_ip_with_abuseipdb, check_ip_with_virustotal
 
 
 app = Flask(__name__)
+app.secret_key = "change-this-in-production"
+
+
+def protect_csv_field(value):
+    """Prevent CSV formula injection by prefixing dangerous characters.
+
+    Cells starting with =, +, -, @, tab or carriage return are prefixed
+    with a single quote so spreadsheets treat them as plain text.
+    """
+    if value is None:
+        return ""
+    s = str(value)
+    if s.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + s
+    return s
+
+
+def results_to_csv_row(ip_address, lookup_date, abuseipdb, virustotal, comparison):
+    """Build a single CSV row from result data."""
+    return {
+        "IP Address": ip_address,
+        "Lookup Date (UTC)": lookup_date,
+        "Comparison Summary": protect_csv_field(comparison.get("summary", "") if comparison else ""),
+        # AbuseIPDB
+        "AbuseIPDB Status": abuseipdb.get("status", "") if abuseipdb else "",
+        "AbuseIPDB Abuse Confidence Score": abuseipdb.get("abuse_confidence_score", "") if abuseipdb else "",
+        "AbuseIPDB Total Reports": abuseipdb.get("total_reports", "") if abuseipdb else "",
+        "AbuseIPDB Distinct Users": abuseipdb.get("num_distinct_users", "") if abuseipdb else "",
+        "AbuseIPDB Country Code": abuseipdb.get("country_code", "") if abuseipdb else "",
+        "AbuseIPDB Country Name": protect_csv_field(abuseipdb.get("country_name", "") if abuseipdb else ""),
+        "AbuseIPDB ISP": protect_csv_field(abuseipdb.get("isp", "") if abuseipdb else ""),
+        "AbuseIPDB Last Reported At": abuseipdb.get("last_reported_at", "") if abuseipdb else "",
+        "AbuseIPDB Domain": protect_csv_field(abuseipdb.get("domain", "") if abuseipdb else ""),
+        "AbuseIPDB Usage Type": protect_csv_field(abuseipdb.get("usage_type", "") if abuseipdb else ""),
+        "AbuseIPDB Is Whitelisted": abuseipdb.get("is_whitelisted", "") if abuseipdb else "",
+        # VirusTotal
+        "VirusTotal Status": virustotal.get("status", "") if virustotal else "",
+        "VirusTotal Malicious": virustotal.get("malicious", "") if virustotal else "",
+        "VirusTotal Suspicious": virustotal.get("suspicious", "") if virustotal else "",
+        "VirusTotal Harmless": virustotal.get("harmless", "") if virustotal else "",
+        "VirusTotal Undetected": virustotal.get("undetected", "") if virustotal else "",
+        "VirusTotal Country": protect_csv_field(virustotal.get("country", "") if virustotal else ""),
+        "VirusTotal Network Owner": protect_csv_field(virustotal.get("as_owner", "") if virustotal else ""),
+        "VirusTotal Network": protect_csv_field(virustotal.get("network", "") if virustotal else ""),
+    }
 
 
 def compare_results(abuseipdb_result, virustotal_result):
@@ -92,13 +141,82 @@ def index():
             comparison = compare_results(abuseipdb_result, virustotal_result)
             comparison["input_ip"] = cleaned_ip
 
+            # Store results in session for CSV download (no additional API calls)
+            session["last_ip"] = cleaned_ip
+            session["last_abuseipdb"] = abuseipdb_result
+            session["last_virustotal"] = virustotal_result
+            session["last_comparison"] = comparison
+            session["last_lookup_date"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
     return render_template(
         "index.html",
         error=error,
         abuseipdb=abuseipdb_result,
         virustotal=virustotal_result,
         comparison=comparison,
+        has_results=(comparison is not None),
     )
+
+
+@app.route("/download")
+def download():
+    """Generate and return a CSV file of the last IP reputation check.
+
+    Reuses results stored in the session without making additional API calls.
+    Returns an error if no results are available.
+    """
+    ip_address = session.get("last_ip")
+    abuseipdb = session.get("last_abuseipdb")
+    virustotal = session.get("last_virustotal")
+    comparison = session.get("last_comparison")
+    lookup_date = session.get("last_lookup_date", "")
+
+    if not ip_address:
+        return "No results available to download.", 400
+
+    fieldnames = [
+        "IP Address",
+        "Lookup Date (UTC)",
+        "Comparison Summary",
+        "AbuseIPDB Status",
+        "AbuseIPDB Abuse Confidence Score",
+        "AbuseIPDB Total Reports",
+        "AbuseIPDB Distinct Users",
+        "AbuseIPDB Country Code",
+        "AbuseIPDB Country Name",
+        "AbuseIPDB ISP",
+        "AbuseIPDB Last Reported At",
+        "AbuseIPDB Domain",
+        "AbuseIPDB Usage Type",
+        "AbuseIPDB Is Whitelisted",
+        "VirusTotal Status",
+        "VirusTotal Malicious",
+        "VirusTotal Suspicious",
+        "VirusTotal Harmless",
+        "VirusTotal Undetected",
+        "VirusTotal Country",
+        "VirusTotal Network Owner",
+        "VirusTotal Network",
+    ]
+
+    output = io.StringIO()
+    writer = csv.DictWriter(output, fieldnames=fieldnames)
+    writer.writeheader()
+
+    row = results_to_csv_row(
+        ip_address,
+        lookup_date,
+        abuseipdb,
+        virustotal,
+        comparison,
+    )
+    writer.writerow(row)
+
+    response = make_response(output.getvalue())
+    response.headers["Content-Type"] = "text/csv; charset=utf-8"
+    safe_ip = ip_address.replace(".", "-")
+    response.headers["Content-Disposition"] = f"attachment; filename=ip-report-{safe_ip}.csv"
+    return response
 
 
 if __name__ == "__main__":

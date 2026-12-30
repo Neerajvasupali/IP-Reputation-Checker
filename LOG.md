@@ -296,3 +296,50 @@ Copy this block. Write "None" where a section does not apply.
 - Live check not completed (no real API keys available).
 
 **Next step:** Phase 4 (CSV report export).
+
+## 2026-12-30 - Phase 4 complete: CSV report export
+
+**Phase:** Phase 4
+
+**Completed:** CSV report download with OWASP formula injection protection.
+
+**Files created or modified:**
+- Modified `app.py` (added `protect_csv_field`, `results_to_csv_row`, session storage, `/download` route)
+- Modified `templates/index.html` (added Download CSV button)
+- Modified `static/style.css` (added download button styles)
+- Modified `tests/test_app.py` (added 37 CSV-related tests)
+- Modified `README.md`, `PLAN.md`, `LOG.md`
+- Fixed inaccurate AbuseIPDB `maxAgeInDays` documentation in `providers.py` and `PLAN.md`
+
+**What was implemented:** Added a CSV download feature that lets users export IP reputation check results. The CSV is generated in memory using Python's built-in `csv` and `io` modules. Results are stored in the Flask session after the API calls so the download route can generate the CSV without making additional API requests. Added OWASP CSV formula injection protection by prefixing cells that start with `=`, `+`, `-`, `@`, tab or carriage return with a single quote.
+
+**How it works:** When the user submits an IP, both provider results and the comparison are stored in the session. Clicking "Download CSV" triggers the `/download` route, which reads from the session, builds the CSV row using `results_to_csv_row`, and returns it as a downloadable file with `Content-Disposition: attachment`. Zero values are preserved as integers (not blank). Missing provider data is left blank. A secret key was added to the Flask app for session support.
+
+**Important functions:**
+- `protect_csv_field(value)`: Prefixes dangerous CSV formula characters with single quote
+- `results_to_csv_row(ip_address, lookup_date, abuseipdb, virustotal, comparison)`: Builds a single CSV row dictionary
+- `/download` route: Returns CSV file using `io.StringIO` and `csv.DictWriter`
+
+**OWASP CSV Injection protection:**
+- Cells starting with `=`, `+`, `-`, `@`, tab or carriage return are prefixed with `'`
+- This forces spreadsheets to treat them as plain text, preventing formula execution
+- Implemented per OWASP guidance: https://owasp.org/www-community/attacks/CSV_Injection
+
+**AbuseIPDB maxAgeInDays correction:**
+- The single-IP `check` endpoint supports `maxAgeInDays` from 1 to 365 (no plan-specific limit)
+- The `check-block` endpoint (CIDR networks) has plan-specific limits: free=30, basic=60, premium=365
+- The code comment and PLAN.md Phase 2 were updated to reflect the correct distinction
+- We continue to use `maxAgeInDays=30` to limit results to recent reports and reduce response size
+
+**Official AbuseIPDB documentation sources:**
+- `check` endpoint (single IP): https://docs.abuseipdb.com/api/v2#check-endpoint - `maxAgeInDays` constraint: 1-365, no plan-specific limit mentioned
+- `check-block` endpoint (CIDR networks): https://docs.abuseipdb.com/api/v2#check-block - `maxAgeInDays` has plan limits (free=30, basic=60, premium=365)
+- Rate limits table: `check` endpoint free tier = 1000 requests/day; `check-block` = 100 requests/day
+
+**Tests and actual results:**
+- 84 tests ran and all passed.
+- New tests cover: formula injection (`=`, `+`, `-`, `@`, tab, CR), zero values, partial results, no API calls on download, no API keys in output, download button presence, 400 without results, correct headers.
+- Formula protection verified by checking cells do not start with dangerous prefixes.
+- No live check completed (no real API keys available).
+
+**Next step:** Phase 5 (Dashboard refinement, testing and documentation).

@@ -154,3 +154,17 @@ button[type="submit"]:hover {
     flex: 1;
     min-width: 280px;
 }
+
+.download-btn {
+    display: inline-block;
+    padding: 0.6rem 1.2rem;
+    background-color: #0066cc;
+    color: white;
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 0.95rem;
+}
+
+.download-btn:hover {
+    background-color: #0052a3;
+}

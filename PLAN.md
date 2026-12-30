@@ -137,7 +137,7 @@ Show the AbuseIPDB result for a valid IP address.
 ### Approach
 
 1. Read the API key from the environment. The application does not load `.env` files itself (see `.env.example`).
-2. Send `ipAddress` and `maxAgeInDays=30` with the `Key` and `Accept: application/json` headers. Use a 10 second timeout.
+2. Send `ipAddress` and `maxAgeInDays=30` with the `Key` and `Accept: application/json` headers. Use a 10 second timeout. The single-IP `check` endpoint supports maxAgeInDays from 1 to 365 days (no plan-specific limit). The `check-block` endpoint (CIDR networks) has plan-specific limits: free=30, basic=60, premium=365.
 3. Read `abuseConfidenceScore`, `totalReports`, `countryCode` and `isp` from `data`. Show "Not available" for empty country or ISP.
 4. Return a plain dictionary with a `status` of `ok` or `unavailable`, plus the values or a short message.
 5. Handle a missing key, timeout, connection error, 401, 422, 429, other error codes and invalid JSON.
@@ -240,8 +240,10 @@ Let the user download the result shown on the page.
 
 ### Files
 
-- Modify: `report.py`, `app.py`, `templates/index.html`
-- Modify: `tests/test_report.py`, `tests/test_app.py`
+- Modify: `app.py` (added CSV generation, session storage, download route)
+- Modify: `templates/index.html` (added download button)
+- Modify: `static/style.css` (added download button styles)
+- Modify: `tests/test_app.py` (added CSV download tests)
 - Modify: `README.md`, `PLAN.md`, `LOG.md`
 
 ### Approach
@@ -260,12 +262,12 @@ Let the user download the result shown on the page.
 
 ### Completion Checklist
 
-- [ ] CSV download works
-- [ ] File matches the result on the page
-- [ ] Unavailable providers are clearly marked
-- [ ] Formula injection is prevented
-- [ ] Tests pass
-- [ ] `README.md`, `PLAN.md` and `LOG.md` are updated
+- [x] CSV download works
+- [x] File matches the result on the page
+- [x] Unavailable providers are clearly marked
+- [x] Formula injection is prevented
+- [x] Tests pass
+- [x] `README.md`, `PLAN.md` and `LOG.md` are updated
 
 ## Phase 5 - Dashboard Refinement, Testing and Documentation
 
