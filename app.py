@@ -2,6 +2,7 @@
 
 import csv
 import io
+import secrets
 from datetime import datetime, timezone
 
 from flask import Flask, make_response, render_template, request, session
@@ -11,7 +12,7 @@ from providers import check_ip_with_abuseipdb, check_ip_with_virustotal
 
 
 app = Flask(__name__)
-app.secret_key = "change-this-in-production"
+app.secret_key = secrets.token_hex(32)
 
 
 def protect_csv_field(value):
@@ -59,64 +60,73 @@ def results_to_csv_row(ip_address, lookup_date, abuseipdb, virustotal, compariso
 
 
 def compare_results(abuseipdb_result, virustotal_result):
-    """Compare AbuseIPDB and VirusTotal results and return a summary.
+    """Compare both provider results without combining them into one score.
 
-    Returns a dict with 'summary' and 'abuse_warning' and 'vt_warning' booleans.
+    Returns a dict with 'level', 'title', 'summary', 'abuse_warning' and
+    'vt_warning'.
     """
-    abuse_warning = False
-    vt_warning = False
+    abuse_ok = abuseipdb_result["status"] == "ok"
+    vt_ok = virustotal_result["status"] == "ok"
 
-    if abuseipdb_result.get("status") == "ok":
-        if abuseipdb_result.get("abuse_confidence_score", 0) > 0:
-            abuse_warning = True
-
-    if virustotal_result.get("status") == "ok":
-        mal = virustotal_result.get("malicious", 0)
-        susp = virustotal_result.get("suspicious", 0)
-        if mal > 0 or susp > 0:
-            vt_warning = True
-
-    both_have_warning = abuse_warning and vt_warning
-    only_one_has_warning = (abuse_warning and not vt_warning) or (not abuse_warning and vt_warning)
-    neither_has_warning = not abuse_warning and not vt_warning
-    both_unavailable = (
-        abuseipdb_result.get("status") == "unavailable" and
-        virustotal_result.get("status") in ("unavailable", "no_data")
+    abuse_warning = abuse_ok and (
+        abuseipdb_result.get("abuse_confidence_score", 0) > 0
+        or abuseipdb_result.get("total_reports", 0) > 0
     )
-    abuse_no_data = abuseipdb_result.get("status") == "unavailable"
-    vt_no_data = virustotal_result.get("status") in ("unavailable", "no_data")
+    vt_warning = vt_ok and (
+        virustotal_result.get("malicious", 0) > 0
+        or virustotal_result.get("suspicious", 0) > 0
+    )
 
-    if both_have_warning:
+    if not abuse_ok and not vt_ok:
+        level = "unavailable"
+        title = "No reputation result"
+        summary = "Neither provider returned a reputation result. Try again later."
+    elif not abuse_ok or not vt_ok:
+        available = "AbuseIPDB" if abuse_ok else "VirusTotal"
+        missing = "VirusTotal" if abuse_ok else "AbuseIPDB"
+        summary = f"The results cannot be compared because {missing} returned no data."
+        if abuse_warning or vt_warning:
+            level = "warning"
+            title = f"Warning signs from {available}"
+        else:
+            level = "incomplete"
+            title = "Incomplete result"
+            summary += (
+                f" {available} shows no warning signs. "
+                "This does not mean the IP is safe."
+            )
+    elif abuse_warning and vt_warning:
+        level = "danger"
+        title = "Warning signs from both providers"
         summary = "Both providers report warning signs for this IP address."
-    elif both_unavailable:
-        summary = "No reputation results are available from either provider. Try again later."
-    elif only_one_has_warning:
+    elif abuse_warning or vt_warning:
+        level = "warning"
+        title = "The providers disagree"
         if abuse_warning:
             summary = (
-                "AbuseIPDB reports a positive abuse confidence score, "
-                "but VirusTotal shows no malicious or suspicious detections. "
-                "The providers may have different data or use different detection methods."
+                "AbuseIPDB has abuse reports, but VirusTotal shows no "
+                "malicious or suspicious detections."
             )
         else:
             summary = (
-                "VirusTotal reports malicious or suspicious detections, "
-                "but AbuseIPDB shows no abuse reports. "
-                "The providers may have different data or use different detection methods."
+                "VirusTotal shows malicious or suspicious detections, "
+                "but AbuseIPDB has no abuse reports."
             )
-    elif neither_has_warning:
-        summary = "No warning signs were found by either provider. This does not mean the IP is safe."
-    elif abuse_no_data and not vt_no_data:
-        summary = "Results cannot be compared. Showing VirusTotal data only."
-        if virustotal_result.get("status") == "ok" and not vt_warning:
-            summary += " No warning signs found. This does not mean the IP is safe."
-    elif vt_no_data and not abuse_no_data:
-        summary = "Results cannot be compared. Showing AbuseIPDB data only."
-        if abuseipdb_result.get("status") == "ok" and not abuse_warning:
-            summary += " No abuse confidence score. This does not mean the IP is safe."
+        summary += (
+            " AbuseIPDB relies on user reports and VirusTotal on security "
+            "scanners, so they can differ."
+        )
     else:
-        summary = "Results cannot be fully compared. Showing available data."
+        level = "neutral"
+        title = "No warning signs found"
+        summary = (
+            "No warning signs were found by either provider. "
+            "This does not mean the IP is safe."
+        )
 
     return {
+        "level": level,
+        "title": title,
         "summary": summary,
         "abuse_warning": abuse_warning,
         "vt_warning": vt_warning,

@@ -343,3 +343,42 @@ Copy this block. Write "None" where a section does not apply.
 - No live check completed (no real API keys available).
 
 **Next step:** Phase 5 (Dashboard refinement, testing and documentation).
+
+## 2026-12-30 - Fix misleading comparison and missing data handling
+
+**Phase:** Phase 5 (preparation). Corrects parts of the Phase 2, 3 and 4 entries.
+
+**Completed:** The comparison message and provider results no longer present missing information as a finding.
+
+**Files created or modified:**
+- Modified `app.py`, `providers.py`, `tests/test_app.py`, `tests/test_providers.py` and `LOG.md`.
+
+**What was implemented:**
+- When one provider returns no data, the message now says so. Before, it could say "either provider" found nothing, or claim VirusTotal showed no detections when it had not answered.
+- An AbuseIPDB report count above 0 is a warning sign, as `PLAN.md` describes.
+- VirusTotal with no engine results returns `no_data` instead of zero counts.
+- AbuseIPDB requests use `verbose`, because `countryName` is only returned in that mode. Without it the page showed "None" for the country.
+- An AbuseIPDB response without a score or report count is `unavailable` instead of crashing the page.
+- The Flask secret key is generated at startup instead of being written in the code.
+
+**How it works:** `compare_results` now also returns a `level` and `title` for the dashboard. It handles missing providers first, then compares.
+
+**Important functions:**
+- `compare_results()`: Explains both results without combining them.
+
+**Decisions and reasons:**
+- One old test expected the incorrect "one provider unavailable" message, so it was replaced.
+- A new secret key on each start means a CSV link stops working after a restart. That is acceptable for a local app.
+
+**Official API documentation consulted:**
+- https://docs.abuseipdb.com/ (check endpoint: `verbose` adds `countryName`)
+- https://docs.virustotal.com/reference/ip-object (`last_analysis_stats`, `last_analysis_date`)
+
+**Problems and solutions:**
+- The web extraction tool had reached its usage limit, so the pages were downloaded with `curl`.
+
+**Tests and actual results:**
+- 90 tests ran and all passed.
+- No live API check (no real API keys available).
+
+**Next step:** Phase 5 dashboard design.

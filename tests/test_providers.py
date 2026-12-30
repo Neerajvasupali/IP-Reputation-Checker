@@ -248,7 +248,7 @@ class TestCheckIpWithVirustotal(unittest.TestCase):
         mock_get.return_value = mock_response
         result = check_ip_with_virustotal("8.8.8.8")
         self.assertEqual(result["status"], "no_data")
-        self.assertIn("NoVirusTotal data", result["message"])
+        self.assertIn("No VirusTotal data", result["message"])
 
     @patch("providers.requests.get")
     @patch("providers.VIRUSTOTAL_API_KEY", "fake-key")
@@ -321,6 +321,43 @@ class TestCheckIpWithVirustotal(unittest.TestCase):
         result_str = str(result)
         self.assertNotIn("fake-key", result_str)
         self.assertNotIn("VIRUS", result_str)
+
+
+class TestMissingProviderData(unittest.TestCase):
+    """Missing data must not be reported as zero."""
+
+    @patch("providers.requests.get")
+    @patch("providers.ABUSEIPDB_API_KEY", "fake-key")
+    def test_abuseipdb_missing_score(self, mock_get):
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = {"data": {}}
+        result = check_ip_with_abuseipdb("8.8.8.8")
+        self.assertEqual(result["status"], "unavailable")
+
+    @patch("providers.requests.get")
+    @patch("providers.ABUSEIPDB_API_KEY", "fake-key")
+    def test_abuseipdb_requests_country_name(self, mock_get):
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = SAMPLE_SUCCESS_RESPONSE
+        check_ip_with_abuseipdb("8.8.8.8")
+        self.assertIn("verbose", mock_get.call_args.kwargs["params"])
+
+    @patch("providers.requests.get")
+    @patch("providers.VIRUSTOTAL_API_KEY", "fake-key")
+    def test_virustotal_all_zero_counts(self, mock_get):
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = {
+            "data": {
+                "attributes": {
+                    "as_owner": "EXAMPLE",
+                    "last_analysis_stats": {"malicious": 0, "harmless": 0},
+                }
+            }
+        }
+        result = check_ip_with_virustotal("8.8.8.8")
+        self.assertEqual(result["status"], "no_data")
+        self.assertEqual(result["as_owner"], "EXAMPLE")
+        self.assertNotIn("malicious", result)
 
 
 if __name__ == "__main__":

@@ -37,6 +37,8 @@ def check_ip_with_abuseipdb(ip_address):
     params = {
         "ipAddress": ip_address,
         "maxAgeInDays": 30,
+        # countryName is only returned in verbose mode.
+        "verbose": "",
     }
 
     try:
@@ -99,6 +101,12 @@ def check_ip_with_abuseipdb(ip_address):
         }
 
     d = data.get("data", {})
+
+    if d.get("abuseConfidenceScore") is None or d.get("totalReports") is None:
+        return {
+            "status": "unavailable",
+            "message": "AbuseIPDB returned an incomplete response.",
+        }
 
     result = {
         "status": "ok",
@@ -167,7 +175,7 @@ def check_ip_with_virustotal(ip_address):
     if response.status_code == 404:
         return {
             "status": "no_data",
-            "message": "NoVirusTotal data found for this IP address.",
+            "message": "No VirusTotal data found for this IP address.",
         }
     if response.status_code == 429:
         return {
@@ -199,6 +207,16 @@ def check_ip_with_virustotal(ip_address):
     attrs = data.get("data", {}).get("attributes", {})
 
     analysis_stats = attrs.get("last_analysis_stats", {})
+
+    # Without any engine results, zero counts would look like a clean result.
+    if not any(analysis_stats.values()):
+        return {
+            "status": "no_data",
+            "message": "VirusTotal has no analysis results for this IP address.",
+            "country": attrs.get("country"),
+            "as_owner": attrs.get("as_owner"),
+            "network": attrs.get("network"),
+        }
 
     result = {
         "status": "ok",

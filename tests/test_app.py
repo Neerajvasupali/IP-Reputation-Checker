@@ -347,11 +347,35 @@ class TestCompareResults(unittest.TestCase):
         result = compare_results(abuse, vt)
         self.assertIn("Try again later", result["summary"])
 
-    def test_only_one_available(self):
+    def test_warning_with_other_provider_unavailable(self):
         abuse = {"status": "ok", "abuse_confidence_score": 50}
         vt = {"status": "unavailable", "message": "API key missing"}
         result = compare_results(abuse, vt)
-        self.assertIn("different data", result["summary"])
+        self.assertEqual(result["level"], "warning")
+        self.assertIn("VirusTotal returned no data", result["summary"])
+        self.assertNotIn("no malicious", result["summary"])
+
+    def test_no_warning_with_other_provider_unavailable(self):
+        abuse = {"status": "unavailable", "message": "API key missing"}
+        vt = {"status": "ok", "malicious": 0, "suspicious": 0}
+        result = compare_results(abuse, vt)
+        self.assertEqual(result["level"], "incomplete")
+        self.assertIn("AbuseIPDB returned no data", result["summary"])
+        self.assertIn("does not mean the IP is safe", result["summary"])
+        self.assertNotIn("either provider", result["summary"])
+
+    def test_virustotal_no_data_is_not_compared(self):
+        abuse = {"status": "ok", "abuse_confidence_score": 0, "total_reports": 0}
+        vt = {"status": "no_data", "message": "No data"}
+        result = compare_results(abuse, vt)
+        self.assertEqual(result["level"], "incomplete")
+
+    def test_reports_with_zero_confidence_are_a_warning(self):
+        abuse = {"status": "ok", "abuse_confidence_score": 0, "total_reports": 2}
+        vt = {"status": "ok", "malicious": 0, "suspicious": 0}
+        result = compare_results(abuse, vt)
+        self.assertTrue(result["abuse_warning"])
+        self.assertEqual(result["level"], "warning")
 
     def test_no_combined_score(self):
         abuse = {"status": "ok", "abuse_confidence_score": 50}
