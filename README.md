@@ -1,1 +1,88 @@
-# IP-Reputation-Checker
+# IP Reputation Checker
+
+A personal cybersecurity project: a small Python web application for checking the reputation of public IPv4 addresses using threat intelligence providers.
+
+> **Status:** Planning stage. There is no application code yet, so there is nothing to install or run.
+
+## The Problem
+
+When an unfamiliar IP address appears in a log or an alert, checking it often means visiting several services and comparing their results by hand. The results can differ, and a lack of reports is easy to mistake for proof that an address is safe.
+
+This project aims to show the results from more than one provider on a single page, explain disagreements in plain language and be clear about what is not known.
+
+## Planned Features
+
+None of these are available yet.
+
+- Public IPv4 address validation
+- Support for defanged addresses, such as `8[.]8[.]8[.]8`
+- Abuse confidence score and total abuse reports
+- Country and ISP information, when available
+- Malicious and suspicious detection counts
+- Separate results for each provider
+- Clear explanations when providers disagree
+- Useful messages when a provider is unavailable
+- CSV report download
+- Simple dashboard that works on desktop and mobile
+
+## Technology Stack
+
+These are the planned technologies:
+
+- Python and Flask for the web application
+- Requests for calling the provider APIs
+- HTML, CSS and a small amount of JavaScript for the dashboard
+
+## Threat Intelligence Providers
+
+| Provider | What it will be used for |
+|---|---|
+| [AbuseIPDB](https://docs.abuseipdb.com/) | Abuse confidence score and report count based on user reports, plus country and ISP |
+| [VirusTotal](https://docs.virustotal.com/reference/ip-info) | Malicious and suspicious counts from multiple security scanners |
+
+Things to know about using these services:
+
+- Checked IP addresses will be sent to both providers. VirusTotal adds queried addresses to its dataset, which its community can access.
+- The free VirusTotal API [must not be used in commercial products or services](https://docs.virustotal.com/reference/public-vs-premium-api).
+- Both providers limit how many requests can be made.
+
+## Current Development Status
+
+| Item | Status |
+|---|---|
+| Project rules ([AGENTS.md](AGENTS.md)) | Done |
+| Development plan ([PLAN.md](PLAN.md)) | Done |
+| Development log ([LOG.md](LOG.md)) | Started |
+| Application code | Not started |
+
+## Roadmap
+
+| Phase | Work | Status |
+|---|---|---|
+| 1 | Project setup, basic Flask application and IP validation | Not started |
+| 2 | AbuseIPDB integration | Not started |
+| 3 | VirusTotal integration and result comparison | Not started |
+| 4 | CSV report export | Not started |
+| 5 | Dashboard refinement, testing and documentation | Not started |
+
+See [PLAN.md](PLAN.md) for the details of each phase.
+
+## API Key Security
+
+The application will need your own API key from each provider, read from the environment variables `ABUSEIPDB_API_KEY` and `VIRUSTOTAL_API_KEY`.
+
+- Never write API keys in the source code or documentation.
+- [.env.example](.env.example) lists both variables. Git tracks it, so never put real keys in it.
+- `.gitignore` excludes `.env` files, but still check your changes before committing.
+- Do not share keys in screenshots, logs or issue reports.
+- Keep keys on the server. They must not appear in HTML or JavaScript.
+- If a key is exposed, revoke it and create a new one.
+
+## Future Improvements
+
+These are ideas for after the first version:
+
+- Bulk IP checking
+- Spamhaus integration
+- Caching results to save API requests
+- History of previous checks

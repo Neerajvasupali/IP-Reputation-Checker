@@ -1,0 +1,39 @@
+# Python cache and compiled files
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment files with API keys
+.env
+.env.*
+*.env
+!.env.example
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system and editor temporary files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+
+# Test caches and coverage reports
+.pytest_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Temporary logs
+*.log
+
+# Generated reports, which may contain user data
+reports/
+*.csv
