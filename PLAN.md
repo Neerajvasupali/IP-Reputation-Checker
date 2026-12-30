@@ -284,7 +284,7 @@ Make the project clean, reliable and ready to show in a portfolio.
 
 ### Files
 
-- Create: `static/script.js`
+- Create: `static/script.js`, `static/favicon.svg`, `static/inter.woff2` (with its license), `docs/screenshots/`
 - Modify: `templates/index.html`, `static/style.css`, test files
 - Modify: `README.md`, `PLAN.md`, `LOG.md`
 
@@ -305,13 +305,13 @@ Make the project clean, reliable and ready to show in a portfolio.
 
 ### Completion Checklist
 
-- [ ] Dashboard is clean and responsive
-- [ ] Loading state works
-- [ ] All tests pass
-- [ ] Full flow is checked in a browser
-- [ ] README setup steps are verified
-- [ ] No secrets are committed
-- [ ] `PLAN.md` and `LOG.md` are updated
+- [x] Dashboard is clean and responsive
+- [x] Loading state works
+- [x] All tests pass
+- [x] Full flow is checked in a browser
+- [x] README setup steps are verified
+- [x] No secrets are committed
+- [x] `PLAN.md` and `LOG.md` are updated
 
 ## Future Improvements
 

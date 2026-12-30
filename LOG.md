@@ -382,3 +382,46 @@ Copy this block. Write "None" where a section does not apply.
 - No live API check (no real API keys available).
 
 **Next step:** Phase 5 dashboard design.
+
+## 2026-12-30 - Phase 5 complete: dashboard redesign
+
+**Phase:** Phase 5
+
+**Completed:** Dark, responsive dashboard with loading, empty, error and result states.
+
+**Files created or modified:**
+- Rewrote `templates/index.html` and `static/style.css`.
+- Created `static/script.js`, `static/favicon.svg`, `static/inter.woff2`, `static/inter-license.txt` and `docs/screenshots/`.
+- Modified `app.py`, `tests/test_app.py`, `README.md`, `PLAN.md` and `LOG.md`.
+
+**What was implemented:** Header with a GitHub link, search form, IP overview, comparison summary, two provider cards and a CSV export section.
+
+**How it works:** Flask renders the whole page. `script.js` only shows the loading state, blocks a second submit and copies the IP. Lookups still work without JavaScript.
+
+**Important functions:**
+- `readable_date()`: Formats both providers' dates in UTC.
+- `build_overview()`: Picks the country and owner, preferring AbuseIPDB.
+- `setLoading()`: Switches the page between normal and loading.
+
+**Decisions and reasons:**
+- Bundle Inter (version 6.0.2 of `@fontsource-variable/inter`, Latin only) so text looks the same on every system without external requests.
+- Buttons use `#2563eb`, because white text on `#3b82f6` has a contrast of only 3.68:1.
+- A confidence score of 75 or more is red and a lower score above 0 is amber. This is only a color choice; the number is always shown.
+- A green dot means the provider answered. It does not mean the IP is safe.
+- Provider cards stack below 54rem, because the four VirusTotal counts did not fit side by side at 800px.
+- Added the full-width and line feed characters to CSV protection. `PLAN.md` listed them and Phase 4 had not included them.
+
+**Official API documentation consulted:** None beyond the previous entry.
+
+**Problems and solutions:**
+- The first screenshots showed a tall header area above results and a privacy notice that wrapped badly. Both were tightened.
+
+**Tests and actual results:**
+- 101 tests ran and all passed, also in a new virtual environment installed from `requirements.txt`.
+- Chromium with mocked provider responses: empty, both providers, heavy abuse reports, disagreement, one unavailable, both unavailable, no data, long values, invalid and private input, at widths 1280, 800, 375 and 320px. No horizontal overflow, console errors or external requests.
+- Repeated Enter and clicks sent one request. Copy, keyboard order, browser Back and use without JavaScript worked.
+- CSV downloaded in the browser with the expected values.
+- With empty keys, a valid IP and a defanged IP showed both providers as not configured, and the CSV still downloaded.
+- Not tested: live API calls, Firefox, Safari, real phones, screen readers and opening the CSV in a spreadsheet program.
+
+**Next step:** Live check with real API keys.

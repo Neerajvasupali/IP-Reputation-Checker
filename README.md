@@ -2,6 +2,14 @@
 
 A personal cybersecurity project: a small Python web application for checking the reputation of public IPv4 addresses using threat intelligence providers.
 
+![Dashboard showing results from both providers](docs/screenshots/dashboard-results.png)
+
+The screenshots use made-up data and a documentation-only IP address. They are not real provider results.
+
+| Start page | Small screen |
+|---|---|
+| ![Empty dashboard](docs/screenshots/dashboard-empty.png) | <img src="docs/screenshots/dashboard-mobile.png" alt="Dashboard on a narrow screen" width="240"> |
+
 ## Setup
 
 The application runs locally on your computer.
@@ -49,73 +57,65 @@ When an unfamiliar IP address appears in a log or an alert, checking it often me
 
 This project aims to show the results from more than one provider on a single page, explain disagreements in plain language and be clear about what is not known.
 
-## Current Features (Phase 4)
+## Features
 
-These features are implemented and working:
+- Public IPv4 address validation, including defanged input such as `8[.]8[.]8[.]8`
+- IP overview with country, ISP or network owner, lookup time and a copy button
+- A short summary that separates warnings, disagreement, missing data and unavailable providers
+- AbuseIPDB card: abuse confidence score, total reports, distinct reporters, country, ISP, domain, usage type and last reported date
+- VirusTotal card: malicious, suspicious, harmless and undetected counts, network, owner, country and last analysis date
+- One provider still works when the other is unavailable
+- CSV report download with spreadsheet formula injection protection
+- Responsive dark layout with a loading state and keyboard support
 
-- Public IPv4 address validation
-- Support for defanged addresses, such as `8[.]8[.]8[.]8`
-- Clear error messages for invalid input
-- Simple dashboard page with input form
-- AbuseIPDB integration with abuse confidence score, total reports, distinct reporters, country, ISP and last reported date
-- VirusTotal integration with malicious, suspicious, harmless and undetected counts, country, network owner and network
-- Side-by-side comparison of both providers
-- Plain English explanation when providers agree or disagree
-- Friendly error messages when either provider is unavailable
-- One provider continues to work when the other is unavailable
-- CSV report download with OWASP formula injection protection
+## Using the Dashboard
 
-## Planned Features
-
-Additional features coming in later phases:
-
-- CSV report download
+Enter an address and press Enter or select **Check IP**. The two provider results are shown side by side and are never merged into one score. To save them, select **Download CSV**.
 
 ## Technology Stack
 
-These are the planned technologies:
-
 - Python and Flask for the web application
 - Requests for calling the provider APIs
-- HTML, CSS and a small amount of JavaScript for the dashboard
+- HTML, CSS and a small script for the dashboard, with no frontend framework or build step
+- The [Inter](https://github.com/rsms/inter) font, served from the app under the [SIL Open Font License](static/inter-license.txt)
 
 ## Threat Intelligence Providers
 
-| Provider | What it will be used for |
+| Provider | What it is used for |
 |---|---|
 | [AbuseIPDB](https://docs.abuseipdb.com/) | Abuse confidence score and report count based on user reports, plus country and ISP |
 | [VirusTotal](https://docs.virustotal.com/reference/ip-info) | Malicious and suspicious counts from multiple security scanners |
 
 Things to know about using these services:
 
-- Checked IP addresses will be sent to both providers. VirusTotal adds queried addresses to its dataset, which its community can access.
+- Checked IP addresses are sent to both providers. VirusTotal adds queried addresses to its dataset, which its community can access.
 - The free VirusTotal API [must not be used in commercial products or services](https://docs.virustotal.com/reference/public-vs-premium-api).
 - Both providers limit how many requests can be made.
 
-## Current Development Status
+## Limitations
 
-| Item | Status |
-|---|---|
-| Project rules ([AGENTS.md](AGENTS.md)) | Done |
-| Development plan ([PLAN.md](PLAN.md)) | Done |
-| Development log ([LOG.md](LOG.md)) | Started |
-| Phase 1: Flask application and IP validation | Done |
+- Live requests to AbuseIPDB and VirusTotal have not been tested with real API keys. Tests use mocked responses.
+- The app has no login or request limit. Run it only on your own computer.
+- AbuseIPDB results cover reports from the last 30 days.
+- A lookup calls one provider after the other, so it can take up to about 20 seconds if both are slow.
+- The CSV download holds the most recent lookup in your browser. Other tabs share it, and it is lost when the app restarts.
+- The Copy IP button needs JavaScript and a `localhost` or HTTPS address.
 
 ## Roadmap
 
 | Phase | Work | Status |
 |---|---|---|
 | 1 | Project setup, basic Flask application and IP validation | **Done** |
-| 2 | AbuseIPDB integration | **Done** |
-| 3 | VirusTotal integration and result comparison | **Done** |
+| 2 | AbuseIPDB integration | **Done**, live check pending |
+| 3 | VirusTotal integration and result comparison | **Done**, live check pending |
 | 4 | CSV report export | **Done** |
-| 5 | Dashboard refinement, testing and documentation | Not started |
+| 5 | Dashboard refinement, testing and documentation | **Done** |
 
 See [PLAN.md](PLAN.md) for the details of each phase.
 
 ## API Key Security
 
-The application will need your own API key from each provider, read from the environment variables `ABUSEIPDB_API_KEY` and `VIRUSTOTAL_API_KEY`.
+The application needs your own API key from each provider, read from the environment variables `ABUSEIPDB_API_KEY` and `VIRUSTOTAL_API_KEY`.
 
 - Never write API keys in the source code or documentation.
 - [.env.example](.env.example) lists both variables. Git tracks it, so never put real keys in it.

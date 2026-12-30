@@ -15,16 +15,43 @@ app = Flask(__name__)
 app.secret_key = secrets.token_hex(32)
 
 
+@app.template_filter("readable_date")
+def readable_date(value):
+    """Format a provider date: ISO text (AbuseIPDB) or Unix time (VirusTotal)."""
+    if isinstance(value, int):
+        moment = datetime.fromtimestamp(value, timezone.utc)
+    else:
+        moment = datetime.fromisoformat(value).astimezone(timezone.utc)
+    return moment.strftime("%d %b %Y, %H:%M UTC")
+
+
+def build_overview(abuseipdb_result, virustotal_result):
+    """Pick the country and network owner, preferring AbuseIPDB."""
+    country = virustotal_result.get("country")
+    if abuseipdb_result.get("country_name"):
+        country = f"{abuseipdb_result['country_name']} ({abuseipdb_result['country_code']})"
+    elif abuseipdb_result.get("country_code"):
+        country = abuseipdb_result["country_code"]
+
+    if abuseipdb_result.get("isp"):
+        owner_label, owner = "ISP", abuseipdb_result["isp"]
+    else:
+        owner_label, owner = "Network owner", virustotal_result.get("as_owner")
+
+    return {"country": country, "owner_label": owner_label, "owner": owner}
+
+
 def protect_csv_field(value):
     """Prevent CSV formula injection by prefixing dangerous characters.
 
-    Cells starting with =, +, -, @, tab or carriage return are prefixed
-    with a single quote so spreadsheets treat them as plain text.
+    Cells starting with =, +, -, @ (including full-width forms), tab, carriage
+    return or line feed are prefixed with a single quote so spreadsheets treat
+    them as plain text.
     """
     if value is None:
         return ""
     s = str(value)
-    if s.startswith(("=", "+", "-", "@", "\t", "\r")):
+    if s.startswith(("=", "+", "-", "@", "＝", "＋", "－", "＠", "\t", "\r", "\n")):
         return "'" + s
     return s
 
@@ -140,6 +167,9 @@ def index():
     abuseipdb_result = None
     virustotal_result = None
     comparison = None
+    overview = None
+    lookup_date = None
+    ip_input = ""
 
     if request.method == "POST":
         ip_input = request.form.get("ip", "")
@@ -150,13 +180,15 @@ def index():
             virustotal_result = check_ip_with_virustotal(cleaned_ip)
             comparison = compare_results(abuseipdb_result, virustotal_result)
             comparison["input_ip"] = cleaned_ip
+            overview = build_overview(abuseipdb_result, virustotal_result)
+            lookup_date = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
             # Store results in session for CSV download (no additional API calls)
             session["last_ip"] = cleaned_ip
             session["last_abuseipdb"] = abuseipdb_result
             session["last_virustotal"] = virustotal_result
             session["last_comparison"] = comparison
-            session["last_lookup_date"] = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+            session["last_lookup_date"] = lookup_date
 
     return render_template(
         "index.html",
@@ -164,7 +196,9 @@ def index():
         abuseipdb=abuseipdb_result,
         virustotal=virustotal_result,
         comparison=comparison,
-        has_results=(comparison is not None),
+        overview=overview,
+        lookup_date=lookup_date,
+        ip_input=ip_input,
     )
 
 

@@ -5,7 +5,18 @@ import io
 import unittest
 from unittest.mock import patch
 
-from app import app, compare_results, protect_csv_field, results_to_csv_row
+from app import (
+    app,
+    build_overview,
+    compare_results,
+    protect_csv_field,
+    readable_date,
+    results_to_csv_row,
+)
+
+
+# check_ip_with_virustotal always returns every count when the status is ok.
+VT_COUNTS = {"harmless": 0, "undetected": 0, "timeout": 0}
 
 
 class TestProtectCsvField(unittest.TestCase):
@@ -31,6 +42,10 @@ class TestProtectCsvField(unittest.TestCase):
 
     def test_formula_prefix_carriage_return(self):
         self.assertEqual(protect_csv_field("\rcell"), "'\rcell")
+
+    def test_formula_prefix_line_feed_and_full_width(self):
+        for value in ("\ncell", "＝1+1", "＋1", "－1", "＠SUM"):
+            self.assertEqual(protect_csv_field(value), "'" + value)
 
     def test_none_value(self):
         self.assertEqual(protect_csv_field(None), "")
@@ -122,7 +137,7 @@ class TestAppRoutes(unittest.TestCase):
     @patch("app.check_ip_with_abuseipdb")
     def test_valid_ip_shows_results(self, mock_abuse, mock_vt):
         mock_abuse.return_value = {"status": "ok", "abuse_confidence_score": 0, "total_reports": 0}
-        mock_vt.return_value = {"status": "ok", "malicious": 0, "suspicious": 0}
+        mock_vt.return_value = {**VT_COUNTS, "status": "ok", "malicious": 0, "suspicious": 0}
         response = self.client.post("/", data={"ip": "8.8.8.8"})
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"AbuseIPDB", response.data)
@@ -132,7 +147,7 @@ class TestAppRoutes(unittest.TestCase):
     @patch("app.check_ip_with_abuseipdb")
     def test_valid_defanged_ip_shows_results(self, mock_abuse, mock_vt):
         mock_abuse.return_value = {"status": "ok", "abuse_confidence_score": 0, "total_reports": 0}
-        mock_vt.return_value = {"status": "ok", "malicious": 0, "suspicious": 0}
+        mock_vt.return_value = {**VT_COUNTS, "status": "ok", "malicious": 0, "suspicious": 0}
         response = self.client.post("/", data={"ip": "8[.]8[.]8[.]8"})
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"AbuseIPDB", response.data)
@@ -170,7 +185,7 @@ class TestAppRoutes(unittest.TestCase):
     @patch("app.check_ip_with_abuseipdb")
     def test_download_button_present_after_results(self, mock_abuse, mock_vt):
         mock_abuse.return_value = {"status": "ok", "abuse_confidence_score": 0, "total_reports": 0}
-        mock_vt.return_value = {"status": "ok", "malicious": 0, "suspicious": 0}
+        mock_vt.return_value = {**VT_COUNTS, "status": "ok", "malicious": 0, "suspicious": 0}
         response = self.client.post("/", data={"ip": "8.8.8.8"})
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Download CSV", response.data)
@@ -196,6 +211,7 @@ class TestAppRoutes(unittest.TestCase):
             "is_whitelisted": False,
         }
         mock_vt.return_value = {
+            **VT_COUNTS,
             "status": "ok",
             "malicious": 5,
             "suspicious": 2,
@@ -216,7 +232,7 @@ class TestAppRoutes(unittest.TestCase):
     @patch("app.check_ip_with_abuseipdb")
     def test_download_csv_contains_correct_headers(self, mock_abuse, mock_vt):
         mock_abuse.return_value = {"status": "ok", "abuse_confidence_score": 0, "total_reports": 0, "num_distinct_users": 0, "country_code": "US", "country_name": "United States", "isp": "Google", "last_reported_at": None, "domain": "", "usage_type": "ISP", "is_whitelisted": False}
-        mock_vt.return_value = {"status": "ok", "malicious": 0, "suspicious": 0, "harmless": 50, "undetected": 10, "country": "US", "as_owner": "GOOGLE", "network": "8.8.8.0/24"}
+        mock_vt.return_value = {**VT_COUNTS, "status": "ok", "malicious": 0, "suspicious": 0, "harmless": 50, "undetected": 10, "country": "US", "as_owner": "GOOGLE", "network": "8.8.8.0/24"}
         self.client.post("/", data={"ip": "8.8.8.8"})
         response = self.client.get("/download")
         lines = response.data.decode("utf-8").splitlines()
@@ -235,7 +251,7 @@ class TestAppRoutes(unittest.TestCase):
     @patch("app.check_ip_with_abuseipdb")
     def test_download_csv_zeros_preserved(self, mock_abuse, mock_vt):
         mock_abuse.return_value = {"status": "ok", "abuse_confidence_score": 0, "total_reports": 0, "num_distinct_users": 0, "country_code": "US", "country_name": "United States", "isp": "Google", "last_reported_at": None, "domain": "", "usage_type": "ISP", "is_whitelisted": False}
-        mock_vt.return_value = {"status": "ok", "malicious": 0, "suspicious": 0, "harmless": 0, "undetected": 0, "country": "US", "as_owner": "GOOGLE", "network": "8.8.8.0/24"}
+        mock_vt.return_value = {**VT_COUNTS, "status": "ok", "malicious": 0, "suspicious": 0, "harmless": 0, "undetected": 0, "country": "US", "as_owner": "GOOGLE", "network": "8.8.8.0/24"}
         self.client.post("/", data={"ip": "8.8.8.8"})
         response = self.client.get("/download")
         reader = csv.DictReader(io.StringIO(response.data.decode("utf-8")))
@@ -263,7 +279,7 @@ class TestAppRoutes(unittest.TestCase):
     @patch("app.check_ip_with_abuseipdb")
     def test_download_csv_injection_protection(self, mock_abuse, mock_vt):
         mock_abuse.return_value = {"status": "ok", "abuse_confidence_score": 0, "total_reports": 0, "num_distinct_users": 0, "country_code": "US", "country_name": "=HYPERLINK(\"http://evil.com\")", "isp": "+cmd", "last_reported_at": None, "domain": "", "usage_type": "ISP", "is_whitelisted": False}
-        mock_vt.return_value = {"status": "ok", "malicious": 0, "suspicious": 0, "harmless": 50, "undetected": 10, "country": "US", "as_owner": "GOOGLE", "network": "8.8.8.0/24"}
+        mock_vt.return_value = {**VT_COUNTS, "status": "ok", "malicious": 0, "suspicious": 0, "harmless": 50, "undetected": 10, "country": "US", "as_owner": "GOOGLE", "network": "8.8.8.0/24"}
         self.client.post("/", data={"ip": "8.8.8.8"})
         response = self.client.get("/download")
         data = response.data.decode("utf-8")
@@ -284,7 +300,7 @@ class TestAppRoutes(unittest.TestCase):
     @patch("app.check_ip_with_abuseipdb")
     def test_download_no_api_calls_on_download(self, mock_abuse, mock_vt):
         mock_abuse.return_value = {"status": "ok", "abuse_confidence_score": 0, "total_reports": 0, "num_distinct_users": 0, "country_code": "US", "country_name": "United States", "isp": "Google", "last_reported_at": None, "domain": "", "usage_type": "ISP", "is_whitelisted": False}
-        mock_vt.return_value = {"status": "ok", "malicious": 0, "suspicious": 0, "harmless": 50, "undetected": 10, "country": "US", "as_owner": "GOOGLE", "network": "8.8.8.0/24"}
+        mock_vt.return_value = {**VT_COUNTS, "status": "ok", "malicious": 0, "suspicious": 0, "harmless": 50, "undetected": 10, "country": "US", "as_owner": "GOOGLE", "network": "8.8.8.0/24"}
         self.client.post("/", data={"ip": "8.8.8.8"})
         mock_abuse.reset_mock()
         mock_vt.reset_mock()
@@ -297,7 +313,7 @@ class TestAppRoutes(unittest.TestCase):
     @patch("app.check_ip_with_abuseipdb")
     def test_download_no_api_keys_in_output(self, mock_abuse, mock_vt):
         mock_abuse.return_value = {"status": "ok", "abuse_confidence_score": 0, "total_reports": 0, "num_distinct_users": 0, "country_code": "US", "country_name": "United States", "isp": "Google", "last_reported_at": None, "domain": "", "usage_type": "ISP", "is_whitelisted": False}
-        mock_vt.return_value = {"status": "ok", "malicious": 0, "suspicious": 0, "harmless": 50, "undetected": 10, "country": "US", "as_owner": "GOOGLE", "network": "8.8.8.0/24"}
+        mock_vt.return_value = {**VT_COUNTS, "status": "ok", "malicious": 0, "suspicious": 0, "harmless": 50, "undetected": 10, "country": "US", "as_owner": "GOOGLE", "network": "8.8.8.0/24"}
         self.client.post("/", data={"ip": "8.8.8.8"})
         response = self.client.get("/download")
         data = response.data.decode("utf-8")
@@ -383,6 +399,86 @@ class TestCompareResults(unittest.TestCase):
         result = compare_results(abuse, vt)
         self.assertIn("Both providers", result["summary"])
         self.assertNotIn("score", result["summary"].lower())
+
+
+class TestDashboard(unittest.TestCase):
+    """Tests for what the dashboard shows."""
+
+    def setUp(self):
+        self.client = app.test_client()
+
+    def lookup(self, abuse, vt, ip="8.8.8.8"):
+        with patch("app.check_ip_with_abuseipdb", return_value=abuse), \
+                patch("app.check_ip_with_virustotal", return_value=vt):
+            return self.client.post("/", data={"ip": ip}).get_data(as_text=True)
+
+    def test_empty_page_has_no_results(self):
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertNotIn("IP overview", page)
+        self.assertNotIn("Download CSV", page)
+
+    def test_invalid_input_stays_in_the_field(self):
+        page = self.client.post("/", data={"ip": "999.1.1.1"}).get_data(as_text=True)
+        self.assertIn('value="999.1.1.1"', page)
+        self.assertIn('aria-invalid="true"', page)
+
+    def test_input_is_escaped(self):
+        page = self.client.post("/", data={"ip": '"><script>'}).get_data(as_text=True)
+        self.assertNotIn('"><script>', page)
+
+    def test_score_and_detections_are_shown(self):
+        abuse = {"status": "ok", "abuse_confidence_score": 80, "total_reports": 12}
+        vt = {**VT_COUNTS, "status": "ok", "malicious": 3, "suspicious": 1,
+              "harmless": 6, "last_analysis_date": 86400}
+        page = self.lookup(abuse, vt)
+        self.assertIn('aria-valuenow="80"', page)
+        self.assertIn("of 10 engines", page)
+        self.assertIn("02 Jan 1970, 00:00 UTC", page)
+
+    def test_unavailable_provider_shows_no_numbers(self):
+        abuse = {"status": "unavailable", "message": "AbuseIPDB request timed out."}
+        vt = {"status": "unavailable", "message": "VirusTotal request timed out."}
+        page = self.lookup(abuse, vt)
+        self.assertIn("No data from AbuseIPDB", page)
+        self.assertIn("No data from VirusTotal", page)
+        self.assertNotIn("Abuse confidence score", page)
+        self.assertNotIn("engines", page.split('class="provider-grid"')[-1])
+
+    def test_no_data_keeps_network_details(self):
+        abuse = {"status": "unavailable", "message": "Missing"}
+        vt = {"status": "no_data", "message": "No analysis", "as_owner": "EXAMPLE-AS"}
+        page = self.lookup(abuse, vt)
+        self.assertIn("No analysis results", page)
+        self.assertIn("EXAMPLE-AS", page)
+
+    def test_github_link_and_local_assets(self):
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertIn("https://github.com/Neerajvasupali/IP-Reputation-Checker", page)
+        for name in ("style.css", "script.js", "favicon.svg", "inter.woff2"):
+            with self.client.get(f"/static/{name}") as response:
+                self.assertEqual(response.status_code, 200, name)
+
+
+class TestViewHelpers(unittest.TestCase):
+    """Tests for the values prepared for the template."""
+
+    def test_readable_date_converts_to_utc(self):
+        self.assertEqual(
+            readable_date("2026-12-30T10:30:00+02:00"), "30 Dec 2026, 08:30 UTC"
+        )
+
+    def test_overview_prefers_abuseipdb(self):
+        abuse = {"country_name": "United States", "country_code": "US", "isp": "Google LLC"}
+        overview = build_overview(abuse, {"country": "DE", "as_owner": "OTHER"})
+        self.assertEqual(overview["country"], "United States (US)")
+        self.assertEqual(overview["owner_label"], "ISP")
+        self.assertEqual(overview["owner"], "Google LLC")
+
+    def test_overview_falls_back_to_virustotal(self):
+        overview = build_overview({}, {"country": "US", "as_owner": "GOOGLE"})
+        self.assertEqual(overview["country"], "US")
+        self.assertEqual(overview["owner_label"], "Network owner")
+        self.assertEqual(overview["owner"], "GOOGLE")
 
 
 if __name__ == "__main__":

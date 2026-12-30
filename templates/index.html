@@ -3,120 +3,343 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IP Reputation Checker</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <meta name="color-scheme" content="dark">
+    <title>{% if comparison %}{{ comparison.input_ip }} - {% endif %}IP Reputation Checker</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <link rel="preload" href="{{ url_for('static', filename='inter.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='script.js') }}" defer></script>
 </head>
 <body>
-    <main>
-        <h1>IP Reputation Checker</h1>
-        <p>Enter a public IPv4 address to check its reputation.</p>
-        <p class="notice">Checked IPs are sent to AbuseIPDB and VirusTotal.</p>
+    <svg class="icon-sprite" aria-hidden="true">
+        <symbol id="icon-shield" viewBox="0 0 24 24">
+            <path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.1 7.5 9.5 4.4-1.4 7.5-4.9 7.5-9.5V6L12 3Z"/>
+            <circle cx="12" cy="11.5" r="2.25"/>
+        </symbol>
+        <symbol id="icon-code" viewBox="0 0 24 24">
+            <path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5"/>
+        </symbol>
+        <symbol id="icon-search" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="6.5"/>
+            <path d="m16 16 4.5 4.5"/>
+        </symbol>
+        <symbol id="icon-lock" viewBox="0 0 24 24">
+            <rect x="5" y="10.5" width="14" height="10" rx="2"/>
+            <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>
+        </symbol>
+        <symbol id="icon-copy" viewBox="0 0 24 24">
+            <rect x="9" y="9" width="11" height="11" rx="2"/>
+            <path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>
+        </symbol>
+        <symbol id="icon-alert" viewBox="0 0 24 24">
+            <path d="M10.3 4.2 2.8 17.5a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0ZM12 9.5v4M12 17h.01"/>
+        </symbol>
+        <symbol id="icon-danger" viewBox="0 0 24 24">
+            <path d="M8 3h8l5 5v8l-5 5H8l-5-5V8l5-5ZM12 8v5M12 16.5h.01"/>
+        </symbol>
+        <symbol id="icon-info" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 11v5.5M12 7.5h.01"/>
+        </symbol>
+        <symbol id="icon-question" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" stroke-dasharray="3.5 2.2"/>
+            <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/>
+        </symbol>
+        <symbol id="icon-offline" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="m5.7 5.7 12.6 12.6"/>
+        </symbol>
+        <symbol id="icon-download" viewBox="0 0 24 24">
+            <path d="M12 4v11m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 19.5h15"/>
+        </symbol>
+    </svg>
 
-        <form method="post">
-            <input
-                type="text"
-                name="ip"
-                id="ip-input"
-                placeholder="8.8.8.8 or 8[.]8[.]8[.]8"
-                autocomplete="off"
-                spellcheck="false"
-            >
-            <button type="submit">Check</button>
-        </form>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="{{ url_for('index') }}">
+                <svg class="icon brand-icon" aria-hidden="true"><use href="#icon-shield"/></svg>
+                IP Reputation Checker
+            </a>
+            <a class="header-link" href="https://github.com/Neerajvasupali/IP-Reputation-Checker" target="_blank" rel="noopener noreferrer">
+                <svg class="icon" aria-hidden="true"><use href="#icon-code"/></svg>
+                GitHub
+            </a>
+        </div>
+    </header>
 
-        {% if error %}
-        <p class="error">{{ error }}</p>
-        {% endif %}
+    <main class="container">
+        <section class="search{% if comparison %} search-compact{% endif %}" aria-labelledby="search-title">
+            <h1 id="search-title">Look up an IP address</h1>
+            <p class="search-description">Compare what AbuseIPDB and VirusTotal report about a public IPv4 address.</p>
 
-        {% if comparison %}
-        <p class="comparison-summary">{{ comparison.summary }}</p>
-
-        <p><a href="/download" class="download-btn">Download CSV</a></p>
-
-        <div class="results-container">
-            <div class="result-card">
-                <h2>AbuseIPDB Results for {{ comparison.input_ip }}</h2>
-
-                {% if abuseipdb and abuseipdb.status == "ok" %}
-                <div class="result-row">
-                    <span class="result-label">Confidence Score:</span>
-                    <span class="result-value">{{ abuseipdb.abuse_confidence_score }} / 100</span>
+            <form class="search-form" id="search-form" method="post" action="{{ url_for('index') }}">
+                <label class="visually-hidden" for="ip-input">IPv4 address</label>
+                <div class="search-field">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
+                    <input type="text" name="ip" id="ip-input" value="{{ ip_input }}"
+                           placeholder="Enter a public IPv4 address"
+                           autocomplete="off" autocapitalize="off" spellcheck="false"
+                           {% if error %}aria-invalid="true" aria-describedby="input-error"{% endif %}
+                           {% if not comparison %}autofocus{% endif %}>
                 </div>
-                <div class="result-row">
-                    <span class="result-label">Total Reports:</span>
-                    <span class="result-value">{{ abuseipdb.total_reports }}</span>
-                </div>
-                <div class="result-row">
-                    <span class="result-label">Distinct Reporters:</span>
-                    <span class="result-value">{{ abuseipdb.num_distinct_users }}</span>
-                </div>
-                <div class="result-row">
-                    <span class="result-label">Country:</span>
-                    <span class="result-value">{{ abuseipdb.country_name }} ({{ abuseipdb.country_code }})</span>
-                </div>
-                <div class="result-row">
-                    <span class="result-label">ISP:</span>
-                    <span class="result-value">{% if abuseipdb.isp %}{{ abuseipdb.isp }}{% else %}Not available{% endif %}</span>
-                </div>
-                <div class="result-row">
-                    <span class="result-label">Last Reported:</span>
-                    <span class="result-value">{% if abuseipdb.last_reported_at %}{{ abuseipdb.last_reported_at }}{% else %}Never reported{% endif %}</span>
-                </div>
-                {% if abuseipdb.total_reports == 0 %}
-                <p class="no-reports">No reports found. This does not mean the IP is safe.</p>
-                {% endif %}
-                {% endif %}
+                <button class="button button-primary" type="submit" id="submit-button">
+                    <span class="spinner" aria-hidden="true"></span>
+                    <span class="button-label">Check IP</span>
+                </button>
+            </form>
 
-                {% if abuseipdb and abuseipdb.status == "unavailable" %}
-                <p class="warning">{{ abuseipdb.message }}</p>
-                {% endif %}
+            {% if error %}
+            <p class="input-error" id="input-error" role="alert">
+                <svg class="icon" aria-hidden="true"><use href="#icon-alert"/></svg>
+                {{ error }}
+            </p>
+            {% endif %}
+
+            <p class="privacy">
+                <svg class="icon" aria-hidden="true"><use href="#icon-lock"/></svg>
+                Checked IPs are sent to AbuseIPDB and VirusTotal. VirusTotal's community can access them.
+            </p>
+        </section>
+
+        <section class="loading" id="loading" role="status" hidden>
+            <p>Checking AbuseIPDB and VirusTotal. This can take a few seconds.</p>
+            <div class="skeleton skeleton-overview"></div>
+            <div class="provider-grid">
+                <div class="skeleton skeleton-card"></div>
+                <div class="skeleton skeleton-card"></div>
+            </div>
+        </section>
+
+        {% if not comparison %}
+        <section class="empty-state" id="page-content" aria-label="About the providers">
+            <div class="empty-item">
+                <h2>AbuseIPDB</h2>
+                <p>Abuse reports submitted by its users, summed up as a confidence score from 0 to 100.</p>
+            </div>
+            <div class="empty-item">
+                <h2>VirusTotal</h2>
+                <p>Verdicts from multiple security scanners, with details about the network.</p>
+            </div>
+            <p class="empty-note">Results are shown side by side and are not merged into one score. Public addresses only; defanged input such as <code>8[.]8[.]8[.]8</code> works.</p>
+        </section>
+        {% else %}
+        <div class="results" id="page-content">
+            <section class="panel overview" aria-labelledby="overview-title">
+                <div class="overview-main">
+                    <h2 class="label" id="overview-title">IP overview</h2>
+                    <div class="overview-address">
+                        <span class="ip-address" id="ip-address">{{ comparison.input_ip }}</span>
+                        <button class="button button-small" type="button" id="copy-button" hidden>
+                            <svg class="icon" aria-hidden="true"><use href="#icon-copy"/></svg>
+                            <span id="copy-label" aria-live="polite">Copy IP</span>
+                        </button>
+                    </div>
+                </div>
+                <dl class="overview-facts">
+                    <div>
+                        <dt>Country</dt>
+                        <dd>{% if overview.country %}{{ overview.country }}{% else %}<span class="muted">Not available</span>{% endif %}</dd>
+                    </div>
+                    <div>
+                        <dt>{{ overview.owner_label }}</dt>
+                        <dd>{% if overview.owner %}{{ overview.owner }}{% else %}<span class="muted">Not available</span>{% endif %}</dd>
+                    </div>
+                    <div>
+                        <dt>Checked at</dt>
+                        <dd class="mono">{{ lookup_date }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            {% set summary_icons = {"danger": "danger", "warning": "alert", "neutral": "info", "incomplete": "question", "unavailable": "offline"} %}
+            <section class="summary summary-{{ comparison.level }}" aria-labelledby="summary-title">
+                <svg class="icon" aria-hidden="true"><use href="#icon-{{ summary_icons[comparison.level] }}"/></svg>
+                <div>
+                    <h2 id="summary-title">{{ comparison.title }}</h2>
+                    <p>{{ comparison.summary }}</p>
+                </div>
+            </section>
+
+            <div class="provider-grid">
+                <section class="panel provider" aria-labelledby="abuseipdb-title">
+                    <header class="provider-header">
+                        <div>
+                            <h2 id="abuseipdb-title">AbuseIPDB</h2>
+                            <p>User abuse reports, last 30 days</p>
+                        </div>
+                        {% if abuseipdb.status == "ok" %}
+                        <span class="badge badge-ok">Available</span>
+                        {% else %}
+                        <span class="badge badge-unavailable">Unavailable</span>
+                        {% endif %}
+                    </header>
+
+                    {% if abuseipdb.status == "ok" %}
+                    {% set score = abuseipdb.abuse_confidence_score %}
+                    {% set score_level = "high" if score >= 75 else "some" if score > 0 else "none" %}
+                    <div class="headline">
+                        <span class="label">Abuse confidence score</span>
+                        <p class="headline-value">
+                            <strong class="score-{{ score_level }}">{{ score }}</strong>
+                            <span>/ 100</span>
+                        </p>
+                        <div class="meter" role="meter" aria-label="Abuse confidence score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ score }}">
+                            <div class="meter-{{ score_level }}" style="width: {{ score }}%"></div>
+                        </div>
+                    </div>
+
+                    <dl class="stats stats-two">
+                        <div>
+                            <dt>Total reports</dt>
+                            <dd>{{ abuseipdb.total_reports }}</dd>
+                        </div>
+                        <div>
+                            <dt>Distinct reporters</dt>
+                            <dd>{% if abuseipdb.num_distinct_users is none %}<span class="muted">Not available</span>{% else %}{{ abuseipdb.num_distinct_users }}{% endif %}</dd>
+                        </div>
+                    </dl>
+
+                    <dl class="details">
+                        <div>
+                            <dt>Country</dt>
+                            <dd>{% if abuseipdb.country_name %}{{ abuseipdb.country_name }} ({{ abuseipdb.country_code }}){% elif abuseipdb.country_code %}{{ abuseipdb.country_code }}{% else %}<span class="muted">Not available</span>{% endif %}</dd>
+                        </div>
+                        <div>
+                            <dt>ISP</dt>
+                            <dd>{% if abuseipdb.isp %}{{ abuseipdb.isp }}{% else %}<span class="muted">Not available</span>{% endif %}</dd>
+                        </div>
+                        <div>
+                            <dt>Domain</dt>
+                            <dd>{% if abuseipdb.domain %}<span class="mono">{{ abuseipdb.domain }}</span>{% else %}<span class="muted">Not available</span>{% endif %}</dd>
+                        </div>
+                        <div>
+                            <dt>Usage type</dt>
+                            <dd>{% if abuseipdb.usage_type %}{{ abuseipdb.usage_type }}{% else %}<span class="muted">Not available</span>{% endif %}</dd>
+                        </div>
+                        <div>
+                            <dt>Last reported</dt>
+                            <dd>{% if abuseipdb.last_reported_at %}<span class="mono">{{ abuseipdb.last_reported_at | readable_date }}</span>{% else %}<span class="muted">No report date</span>{% endif %}</dd>
+                        </div>
+                    </dl>
+
+                    {% if abuseipdb.total_reports == 0 %}
+                    <p class="footnote">No reports found. This does not mean the IP is safe.</p>
+                    {% endif %}
+                    {% else %}
+                    <div class="provider-empty">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-offline"/></svg>
+                        <h3>No data from AbuseIPDB</h3>
+                        <p>{{ abuseipdb.message }}</p>
+                    </div>
+                    {% endif %}
+                </section>
+
+                <section class="panel provider" aria-labelledby="virustotal-title">
+                    <header class="provider-header">
+                        <div>
+                            <h2 id="virustotal-title">VirusTotal</h2>
+                            <p>Security scanner verdicts</p>
+                        </div>
+                        {% if virustotal.status == "ok" %}
+                        <span class="badge badge-ok">Available</span>
+                        {% elif virustotal.status == "no_data" %}
+                        <span class="badge badge-no-data">No data</span>
+                        {% else %}
+                        <span class="badge badge-unavailable">Unavailable</span>
+                        {% endif %}
+                    </header>
+
+                    {% if virustotal.status == "ok" %}
+                    {% set counts = [
+                        ("malicious", "Malicious", virustotal.malicious),
+                        ("suspicious", "Suspicious", virustotal.suspicious),
+                        ("harmless", "Harmless", virustotal.harmless),
+                        ("undetected", "Undetected", virustotal.undetected),
+                    ] %}
+                    {% set flagged = virustotal.malicious + virustotal.suspicious %}
+                    {% set total = flagged + virustotal.harmless + virustotal.undetected + virustotal.timeout %}
+                    <div class="headline">
+                        <span class="label">Malicious or suspicious detections</span>
+                        <p class="headline-value">
+                            <strong class="{% if virustotal.malicious %}score-high{% elif virustotal.suspicious %}score-some{% else %}score-none{% endif %}">{{ flagged }}</strong>
+                            <span>of {{ total }} engines</span>
+                        </p>
+                        <div class="segments" aria-hidden="true">
+                            {% for key, name, count in counts if count %}
+                            <div class="segment-{{ key }}" style="flex-grow: {{ count }}"></div>
+                            {% endfor %}
+                            {% if virustotal.timeout %}
+                            <div class="segment-timeout" style="flex-grow: {{ virustotal.timeout }}"></div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <dl class="stats stats-four">
+                        {% for key, name, count in counts %}
+                        <div>
+                            <dt><span class="swatch segment-{{ key }}"></span>{{ name }}</dt>
+                            <dd>{{ count }}</dd>
+                        </div>
+                        {% endfor %}
+                    </dl>
+                    {% elif virustotal.status == "no_data" %}
+                    <div class="provider-empty">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-question"/></svg>
+                        <h3>No analysis results</h3>
+                        <p>{{ virustotal.message }}</p>
+                    </div>
+                    {% else %}
+                    <div class="provider-empty">
+                        <svg class="icon" aria-hidden="true"><use href="#icon-offline"/></svg>
+                        <h3>No data from VirusTotal</h3>
+                        <p>{{ virustotal.message }}</p>
+                    </div>
+                    {% endif %}
+
+                    {% if virustotal.status == "ok" or virustotal.as_owner or virustotal.network %}
+                    <dl class="details">
+                        <div>
+                            <dt>AS owner</dt>
+                            <dd>{% if virustotal.as_owner %}{{ virustotal.as_owner }}{% else %}<span class="muted">Not available</span>{% endif %}</dd>
+                        </div>
+                        <div>
+                            <dt>Network</dt>
+                            <dd>{% if virustotal.network %}<span class="mono">{{ virustotal.network }}</span>{% else %}<span class="muted">Not available</span>{% endif %}</dd>
+                        </div>
+                        <div>
+                            <dt>Country</dt>
+                            <dd>{% if virustotal.country %}{{ virustotal.country }}{% else %}<span class="muted">Not available</span>{% endif %}</dd>
+                        </div>
+                        {% if virustotal.status == "ok" %}
+                        <div>
+                            <dt>Last analysis</dt>
+                            <dd>{% if virustotal.last_analysis_date %}<span class="mono">{{ virustotal.last_analysis_date | readable_date }}</span>{% else %}<span class="muted">Not available</span>{% endif %}</dd>
+                        </div>
+                        {% endif %}
+                    </dl>
+                    {% endif %}
+
+                    {% if virustotal.status == "ok" %}
+                    {% if virustotal.timeout %}
+                    <p class="footnote">Engines that timed out: {{ virustotal.timeout }}.</p>
+                    {% endif %}
+                    {% if not flagged %}
+                    <p class="footnote">No malicious or suspicious detections. This does not mean the IP is safe.</p>
+                    {% endif %}
+                    {% endif %}
+                </section>
             </div>
 
-            <div class="result-card">
-                <h2>VirusTotal Results for {{ comparison.input_ip }}</h2>
-
-                {% if virustotal and virustotal.status == "ok" %}
-                <div class="result-row">
-                    <span class="result-label">Malicious:</span>
-                    <span class="result-value">{{ virustotal.malicious }}</span>
+            <section class="export" aria-labelledby="export-title">
+                <div>
+                    <h2 id="export-title">Export report</h2>
+                    <p>Both provider results and the summary for this lookup, as a CSV file.</p>
                 </div>
-                <div class="result-row">
-                    <span class="result-label">Suspicious:</span>
-                    <span class="result-value">{{ virustotal.suspicious }}</span>
-                </div>
-                <div class="result-row">
-                    <span class="result-label">Harmless:</span>
-                    <span class="result-value">{{ virustotal.harmless }}</span>
-                </div>
-                <div class="result-row">
-                    <span class="result-label">Undetected:</span>
-                    <span class="result-value">{{ virustotal.undetected }}</span>
-                </div>
-                <div class="result-row">
-                    <span class="result-label">Country:</span>
-                    <span class="result-value">{% if virustotal.country %}{{ virustotal.country }}{% else %}Not available{% endif %}</span>
-                </div>
-                <div class="result-row">
-                    <span class="result-label">Network Owner:</span>
-                    <span class="result-value">{% if virustotal.as_owner %}{{ virustotal.as_owner }}{% else %}Not available{% endif %}</span>
-                </div>
-                <div class="result-row">
-                    <span class="result-label">Network:</span>
-                    <span class="result-value">{% if virustotal.network %}{{ virustotal.network }}{% else %}Not available{% endif %}</span>
-                </div>
-                {% if virustotal.malicious == 0 and virustotal.suspicious == 0 %}
-                <p class="no-reports">No malicious or suspicious detections found. This does not mean the IP is safe.</p>
-                {% endif %}
-                {% endif %}
-
-                {% if virustotal and virustotal.status == "no_data" %}
-                <p class="warning">{{ virustotal.message }}</p>
-                {% endif %}
-
-                {% if virustotal and virustotal.status == "unavailable" %}
-                <p class="warning">{{ virustotal.message }}</p>
-                {% endif %}
-            </div>
+                <a class="button button-secondary" href="{{ url_for('download') }}">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-download"/></svg>
+                    Download CSV
+                </a>
+            </section>
         </div>
         {% endif %}
     </main>
