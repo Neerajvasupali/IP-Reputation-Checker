@@ -158,3 +158,45 @@ Copy this block. Write "None" where a section does not apply.
 - This entry is written before the commit, so it does not record the push result.
 
 **Next step:** Phase 1.
+
+## 2026-12-30 - Phase 1 complete: Flask application and IP validation
+
+**Phase:** Phase 1
+
+**Completed:** Basic Flask application with public IPv4 validation and defanged IP support.
+
+**Files created or modified:**
+- Created `requirements.txt`
+- Created `validator.py`
+- Created `app.py`
+- Created `templates/index.html`
+- Created `static/style.css`
+- Created `tests/__init__.py`
+- Created `tests/test_validator.py`
+- Created `tests/test_app.py`
+- Modified `README.md`, `PLAN.md` and `LOG.md`
+
+**What was implemented:** A simple Flask web page with one form that accepts an IPv4 address and shows whether it is valid and publicly routable. Defanged formats like `8[.]8[.]8[.]8` are supported.
+
+**How it works:** The validator has two functions. `defang_to_clean` removes defanging patterns (`[.]`, `(.)`, `{.}`, `[dot]`) and whitespace. `is_valid_public_ipv4` parses the cleaned text with `ipaddress.IPv4Address` and checks both `is_global` and `is_multicast` to ensure only public, non-multicast addresses are accepted.
+
+**Important functions:**
+- `defang_to_clean(text)`: Converts defanged input to clean dotted-decimal format.
+- `is_valid_public_ipv4(text)`: Returns a tuple of (is_valid, cleaned_ip_or_none, error_message_or_none).
+
+**Decisions and reasons:**
+- Kept the file structure simple with only a few files as specified in PLAN.md.
+- Used Python's built-in `ipaddress` module for validation (no external dependencies for this part).
+- Flask debug mode is off by default for safety.
+- Error messages are clear and specific to help users understand why input was rejected.
+
+**Official API documentation consulted:** None for Phase 1.
+
+**Problems and solutions:** None encountered.
+
+**Tests and actual results:**
+- 30 tests ran and all passed.
+- Tests cover: normal IPs, defanged formats, empty input, invalid text, incomplete addresses, numbers above 255, private IPs, loopback, link-local, multicast, reserved, documentation, and IPv6 addresses.
+- Flask routes tested: page loads, valid IP shows result, defanged IP shows result, empty input shows error, invalid IP shows error, private IP shows error, multicast IP shows error.
+
+**Next step:** Phase 2 (AbuseIPDB integration).

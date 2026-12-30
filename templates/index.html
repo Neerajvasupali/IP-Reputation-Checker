@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IP Reputation Checker</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <main>
+        <h1>IP Reputation Checker</h1>
+        <p>Enter a public IPv4 address to check its reputation.</p>
+
+        <form method="post">
+            <input
+                type="text"
+                name="ip"
+                id="ip-input"
+                placeholder="8.8.8.8 or 8[.]8[.]8[.]8"
+                autocomplete="off"
+                spellcheck="false"
+            >
+            <button type="submit">Check</button>
+        </form>
+
+        {% if error %}
+        <p class="error">{{ error }}</p>
+        {% endif %}
+
+        {% if result %}
+        <p class="result">
+            The IP address <strong>{{ result }}</strong> appears valid and public.
+        </p>
+        {% endif %}
+    </main>
+</body>
+</html>

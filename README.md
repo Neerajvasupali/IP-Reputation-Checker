@@ -2,7 +2,32 @@
 
 A personal cybersecurity project: a small Python web application for checking the reputation of public IPv4 addresses using threat intelligence providers.
 
-> **Status:** Planning stage. There is no application code yet, so there is nothing to install or run.
+## Setup
+
+The application runs locally on your computer.
+
+1. Make sure Python 3.13 or later is installed.
+2. Install the dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+3. Copy `.env.example` to `.env` and add your API keys when ready for Phase 2.
+
+## Run
+
+```bash
+python app.py
+```
+
+Open `http://127.0.0.1:5000` in your browser.
+
+## Test
+
+```bash
+python -m unittest
+```
 
 ## The Problem
 
@@ -10,12 +35,19 @@ When an unfamiliar IP address appears in a log or an alert, checking it often me
 
 This project aims to show the results from more than one provider on a single page, explain disagreements in plain language and be clear about what is not known.
 
-## Planned Features
+## Current Features (Phase 1)
 
-None of these are available yet.
+These features are implemented and working:
 
 - Public IPv4 address validation
 - Support for defanged addresses, such as `8[.]8[.]8[.]8`
+- Clear error messages for invalid input
+- Simple dashboard page with input form
+
+## Planned Features
+
+Additional features coming in later phases:
+
 - Abuse confidence score and total abuse reports
 - Country and ISP information, when available
 - Malicious and suspicious detection counts
@@ -23,7 +55,6 @@ None of these are available yet.
 - Clear explanations when providers disagree
 - Useful messages when a provider is unavailable
 - CSV report download
-- Simple dashboard that works on desktop and mobile
 
 ## Technology Stack
 
@@ -53,13 +84,13 @@ Things to know about using these services:
 | Project rules ([AGENTS.md](AGENTS.md)) | Done |
 | Development plan ([PLAN.md](PLAN.md)) | Done |
 | Development log ([LOG.md](LOG.md)) | Started |
-| Application code | Not started |
+| Phase 1: Flask application and IP validation | Done |
 
 ## Roadmap
 
 | Phase | Work | Status |
 |---|---|---|
-| 1 | Project setup, basic Flask application and IP validation | Not started |
+| 1 | Project setup, basic Flask application and IP validation | **Done** |
 | 2 | AbuseIPDB integration | Not started |
 | 3 | VirusTotal integration and result comparison | Not started |
 | 4 | CSV report export | Not started |

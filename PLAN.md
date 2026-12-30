@@ -106,13 +106,13 @@ Use `unittest` from the standard library. Run all tests with `python -m unittest
 
 ### Completion Checklist
 
-- [ ] Flask application starts
-- [ ] Input form works
-- [ ] Defanged addresses are supported
-- [ ] Only public IPv4 addresses are accepted
-- [ ] `.env` files are ignored by Git
-- [ ] Tests pass
-- [ ] `README.md`, `PLAN.md` and `LOG.md` are updated
+- [x] Flask application starts
+- [x] Input form works
+- [x] Defanged addresses are supported
+- [x] Only public IPv4 addresses are accepted
+- [x] `.env` files are ignored by Git
+- [x] Tests pass
+- [x] `README.md`, `PLAN.md` and `LOG.md` are updated
 
 ## Phase 2 - AbuseIPDB Integration
 
