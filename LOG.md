@@ -200,3 +200,49 @@ Copy this block. Write "None" where a section does not apply.
 - Flask routes tested: page loads, valid IP shows result, defanged IP shows result, empty input shows error, invalid IP shows error, private IP shows error, multicast IP shows error.
 
 **Next step:** Phase 2 (AbuseIPDB integration).
+
+## 2026-12-30 - Phase 2 complete: AbuseIPDB integration
+
+**Phase:** Phase 2
+
+**Completed:** AbuseIPDB API integration showing abuse confidence score, total reports, distinct reporters, country, ISP, domain, usage type and last reported date.
+
+**Files created or modified:**
+- Created `providers.py`
+- Created `tests/test_providers.py`
+- Modified `app.py`
+- Modified `templates/index.html`
+- Modified `static/style.css`
+- Modified `tests/test_app.py`
+- Modified `requirements.txt` (added Requests)
+- Modified `README.md`, `PLAN.md` and `LOG.md`
+
+**What was implemented:** Added `providers.py` with `check_ip_with_abuseipdb(ip_address)` function that calls the AbuseIPDB API, reads all the data fields and returns a dictionary with `status` of `ok` or `unavailable`. Updated the Flask app to call this function for valid IPs and display the results.
+
+**How it works:** When the user submits a valid public IPv4 address, `app.py` calls `check_ip_with_abuseipdb` which sends a GET request to `https://api.abuseipdb.com/api/v2/check` with the API key in the `Key` header and `Accept: application/json`. The response JSON is parsed and fields are extracted. All error conditions (missing key, timeout, connection error, 401, 422, 429, server errors, invalid JSON) return `status: "unavailable"` with a friendly message. The template displays the results as labeled rows, or a warning box when unavailable.
+
+**Important functions:**
+- `check_ip_with_abuseipdb(ip_address)`: Calls AbuseIPDB API and returns a dictionary with `status`, `abuse_confidence_score`, `total_reports`, `num_distinct_users`, `country_code`, `country_name`, `isp`, `domain`, `usage_type`, `last_reported_at` and `is_whitelisted`.
+
+**Decisions and reasons:**
+- Used `maxAgeInDays=30` instead of 90 because the API rejects values above 30 for free accounts. This is noted in the code.
+- Used `requests.exceptions.Timeout` and `requests.exceptions.ConnectionError` to catch the correct exception types from the Requests library.
+- Kept the API integration separate from Flask routes, following the plan.
+- Zero reports show the message "No reports found. This does not mean the IP is safe."
+
+**Official API documentation consulted:**
+- AbuseIPDB API v2 docs: https://docs.abuseipdb.com/api/v2
+- Free accounts limited to `maxAgeInDays` <= 30
+- Rate limit headers: `X-RateLimit-Limit`
+- Error format: `errors[].detail` in JSON:API format
+
+**Problems and solutions:**
+- Tests using plain `TimeoutError()` and `ConnectionError()` failed because the code catches `requests.exceptions.Timeout` and `requests.exceptions.ConnectionError`. Fixed by using the correct exception classes in tests.
+
+**Tests and actual results:**
+- 42 tests ran and all passed.
+- Provider tests cover: missing key, timeout, connection error, 401, 422, 429, 500, invalid JSON, clean IP response, malicious IP response, and API key not exposed.
+- App tests updated to mock `check_ip_with_abuseipdb` for valid IP tests.
+- Live check not completed (no real API key available).
+
+**Next step:** Phase 3 (VirusTotal integration and result comparison).

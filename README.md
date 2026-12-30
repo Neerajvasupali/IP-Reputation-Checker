@@ -13,7 +13,18 @@ The application runs locally on your computer.
 pip install -r requirements.txt
 ```
 
-3. Copy `.env.example` to `.env` and add your API keys when ready for Phase 2.
+3. Add your AbuseIPDB API key to the environment:
+
+```bash
+export ABUSEIPDB_API_KEY="your_key_here"
+```
+
+To get an AbuseIPDB key, go to your [AbuseIPDB account API page](https://www.abuseipdb.com/account/api/keys).
+
+You can also copy `.env.example` to `.env` and add your key there, then run:
+```bash
+set -a && . .env && set +a
+```
 
 ## Run
 
@@ -35,7 +46,7 @@ When an unfamiliar IP address appears in a log or an alert, checking it often me
 
 This project aims to show the results from more than one provider on a single page, explain disagreements in plain language and be clear about what is not known.
 
-## Current Features (Phase 1)
+## Current Features (Phase 2)
 
 These features are implemented and working:
 
@@ -43,15 +54,14 @@ These features are implemented and working:
 - Support for defanged addresses, such as `8[.]8[.]8[.]8`
 - Clear error messages for invalid input
 - Simple dashboard page with input form
+- AbuseIPDB integration with abuse confidence score, total reports, distinct reporters, country, ISP, domain, usage type and last reported date
+- Friendly error messages when AbuseIPDB is unavailable
 
 ## Planned Features
 
 Additional features coming in later phases:
 
-- Abuse confidence score and total abuse reports
-- Country and ISP information, when available
 - Malicious and suspicious detection counts
-- Separate results for each provider
 - Clear explanations when providers disagree
 - Useful messages when a provider is unavailable
 - CSV report download
@@ -91,7 +101,7 @@ Things to know about using these services:
 | Phase | Work | Status |
 |---|---|---|
 | 1 | Project setup, basic Flask application and IP validation | **Done** |
-| 2 | AbuseIPDB integration | Not started |
+| 2 | AbuseIPDB integration | **Done** |
 | 3 | VirusTotal integration and result comparison | Not started |
 | 4 | CSV report export | Not started |
 | 5 | Dashboard refinement, testing and documentation | Not started |

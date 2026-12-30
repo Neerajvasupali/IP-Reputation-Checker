@@ -10,6 +10,7 @@
     <main>
         <h1>IP Reputation Checker</h1>
         <p>Enter a public IPv4 address to check its reputation.</p>
+        <p class="notice">Checked IPs are sent to AbuseIPDB.</p>
 
         <form method="post">
             <input
@@ -27,10 +28,58 @@
         <p class="error">{{ error }}</p>
         {% endif %}
 
-        {% if result %}
-        <p class="result">
-            The IP address <strong>{{ result }}</strong> appears valid and public.
-        </p>
+        {% if result and result.status == "ok" %}
+        <div class="result-card">
+            <h2>AbuseIPDB Results for {{ result.input_ip }}</h2>
+
+            <div class="result-row">
+                <span class="result-label">Abuse Confidence Score:</span>
+                <span class="result-value">{{ result.abuse_confidence_score }} / 100</span>
+            </div>
+
+            <div class="result-row">
+                <span class="result-label">Total Reports:</span>
+                <span class="result-value">{{ result.total_reports }}</span>
+            </div>
+
+            <div class="result-row">
+                <span class="result-label">Distinct Reporters:</span>
+                <span class="result-value">{{ result.num_distinct_users }}</span>
+            </div>
+
+            <div class="result-row">
+                <span class="result-label">Country:</span>
+                <span class="result-value">{{ result.country_name }} ({{ result.country_code }})</span>
+            </div>
+
+            <div class="result-row">
+                <span class="result-label">ISP:</span>
+                <span class="result-value">{% if result.isp %}{{ result.isp }}{% else %}Not available{% endif %}</span>
+            </div>
+
+            <div class="result-row">
+                <span class="result-label">Domain:</span>
+                <span class="result-value">{% if result.domain %}{{ result.domain }}{% else %}Not available{% endif %}</span>
+            </div>
+
+            <div class="result-row">
+                <span class="result-label">Usage Type:</span>
+                <span class="result-value">{% if result.usage_type %}{{ result.usage_type }}{% else %}Not available{% endif %}</span>
+            </div>
+
+            <div class="result-row">
+                <span class="result-label">Last Reported:</span>
+                <span class="result-value">{% if result.last_reported_at %}{{ result.last_reported_at }}{% else %}Never reported{% endif %}</span>
+            </div>
+
+            {% if result.total_reports == 0 %}
+            <p class="no-reports">No reports found. This does not mean the IP is safe.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if result and result.status == "unavailable" %}
+        <p class="warning">{{ result.message }}</p>
         {% endif %}
     </main>
 </body>

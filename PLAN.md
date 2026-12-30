@@ -152,15 +152,15 @@ Show the AbuseIPDB result for a valid IP address.
 
 ### Completion Checklist
 
-- [ ] Official documentation read and recorded in `LOG.md`
-- [ ] API key is loaded from the environment
-- [ ] Score, report count, country and ISP are displayed
-- [ ] Errors, timeouts and rate limits are handled
-- [ ] Zero reports are not described as safe
-- [ ] Page says that checked IPs are sent to third parties
-- [ ] Tests pass
+- [x] Official documentation read and recorded in `LOG.md`
+- [x] API key is loaded from the environment
+- [x] Score, report count, country and ISP are displayed
+- [x] Errors, timeouts and rate limits are handled
+- [x] Zero reports are not described as safe
+- [x] Page says that checked IPs are sent to third parties
+- [x] Tests pass
 - [ ] Live check completed
-- [ ] `README.md`, `PLAN.md` and `LOG.md` are updated
+- [x] `README.md`, `PLAN.md` and `LOG.md` are updated
 
 ## Phase 3 - VirusTotal Integration and Result Comparison
 
