@@ -137,11 +137,11 @@ Show the AbuseIPDB result for a valid IP address.
 ### Approach
 
 1. Read the API key from the environment. The application does not load `.env` files itself (see `.env.example`).
-2. Send `ipAddress` and `maxAgeInDays=90` with the `Key` and `Accept: application/json` headers. Use a 10 second timeout.
+2. Send `ipAddress` and `maxAgeInDays=30` with the `Key` and `Accept: application/json` headers. Use a 10 second timeout.
 3. Read `abuseConfidenceScore`, `totalReports`, `countryCode` and `isp` from `data`. Show "Not available" for empty country or ISP.
 4. Return a plain dictionary with a `status` of `ok` or `unavailable`, plus the values or a short message.
 5. Handle a missing key, timeout, connection error, 401, 422, 429, other error codes and invalid JSON.
-6. Label the report count as covering the last 90 days. If there are no reports, say "No reports found. This does not mean the IP is safe."
+6. Label the report count as covering the last 30 days. If there are no reports, say "No reports found. This does not mean the IP is safe."
 
 ### Testing
 
@@ -177,9 +177,12 @@ Add VirusTotal and explain the two results side by side.
 
 ### Files
 
-- Create: `report.py`, `tests/test_report.py`
-- Modify: `providers.py`, `app.py`, `templates/index.html`, `static/style.css`
-- Modify: `tests/test_providers.py`, `tests/test_app.py`
+- Modify: `providers.py` (added `check_ip_with_virustotal`)
+- Create: `tests/test_providers.py` (added VirusTotal tests)
+- Modify: `app.py` (call both providers, add comparison logic)
+- Modify: `templates/index.html` (side-by-side display)
+- Modify: `static/style.css` (side-by-side layout)
+- Modify: `tests/test_app.py` (updated for both providers, added comparison tests)
 - Modify: `README.md`, `PLAN.md`, `LOG.md`
 
 ### Approach
@@ -215,14 +218,14 @@ For disagreements, explain that AbuseIPDB scores are based on user reports, whil
 
 ### Completion Checklist
 
-- [ ] Official documentation read and recorded in `LOG.md`
-- [ ] Malicious and suspicious counts are displayed
-- [ ] Individual provider results are displayed
-- [ ] Agreement and disagreement are explained clearly
-- [ ] Unavailable providers are handled
-- [ ] Tests pass
+- [x] Official documentation read and recorded in `LOG.md`
+- [x] Malicious and suspicious counts are displayed
+- [x] Individual provider results are displayed
+- [x] Agreement and disagreement are explained clearly
+- [x] Unavailable providers are handled
+- [x] Tests pass
 - [ ] Live check completed
-- [ ] `README.md`, `PLAN.md` and `LOG.md` are updated
+- [x] `README.md`, `PLAN.md` and `LOG.md` are updated
 
 ## Phase 4 - CSV Report Export
 

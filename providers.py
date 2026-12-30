@@ -1,4 +1,4 @@
-"""AbuseIPDB API integration for IP reputation checking."""
+"""AbuseIPDB and VirusTotal API integration for IP reputation checking."""
 
 import os
 import requests
@@ -30,8 +30,7 @@ def check_ip_with_abuseipdb(ip_address):
         "Accept": "application/json",
     }
 
-    # maxAgeInDays=30 is the maximum for free accounts.
-    # The plan says 90 but the API rejects that for free accounts.
+    # maxAgeInDays=30 is the maximum for free AbuseIPDB accounts.
     params = {
         "ipAddress": ip_address,
         "maxAgeInDays": 30,
@@ -111,6 +110,105 @@ def check_ip_with_abuseipdb(ip_address):
         "usage_type": d.get("usageType"),
         "last_reported_at": d.get("lastReportedAt"),
         "is_whitelisted": d.get("isWhitelisted"),
+    }
+
+    return result
+
+
+VIRUSTOTAL_API_URL = "https://www.virustotal.com/api/v3/ip_addresses"
+VIRUSTOTAL_API_KEY = os.environ.get("VIRUSTOTAL_API_KEY", "")
+
+
+def check_ip_with_virustotal(ip_address):
+    """Look up an IP address in VirusTotal and return the result.
+
+    Args:
+        ip_address: A valid public IPv4 address string.
+
+    Returns:
+        A dictionary with 'status' set to 'ok', 'no_data' or 'unavailable',
+        and other keys for the VirusTotal data when available.
+    """
+    if not VIRUSTOTAL_API_KEY:
+        return {
+            "status": "unavailable",
+            "message": "VirusTotal API key is not configured.",
+        }
+
+    headers = {
+        "x-apikey": VIRUSTOTAL_API_KEY,
+    }
+
+    try:
+        response = requests.get(
+            f"{VIRUSTOTAL_API_URL}/{ip_address}",
+            headers=headers,
+            timeout=TIMEOUT_SECONDS,
+        )
+    except requests.exceptions.Timeout:
+        return {
+            "status": "unavailable",
+            "message": "VirusTotal request timed out.",
+        }
+    except requests.exceptions.ConnectionError:
+        return {
+            "status": "unavailable",
+            "message": "Could not connect to VirusTotal.",
+        }
+
+    if response.status_code == 401:
+        return {
+            "status": "unavailable",
+            "message": "VirusTotal API key is invalid.",
+        }
+    if response.status_code == 404:
+        return {
+            "status": "no_data",
+            "message": "NoVirusTotal data found for this IP address.",
+        }
+    if response.status_code == 429:
+        return {
+            "status": "unavailable",
+            "message": "VirusTotal rate limit reached. Try again later.",
+        }
+    if response.status_code >= 500:
+        return {
+            "status": "unavailable",
+            "message": "VirusTotal server error. Try again later.",
+        }
+
+    try:
+        data = response.json()
+    except Exception:
+        return {
+            "status": "unavailable",
+            "message": "VirusTotal returned an unreadable response.",
+        }
+
+    if response.status_code != 200:
+        error_code = data.get("error", {}).get("code", "Unknown error.")
+        error_msg = data.get("error", {}).get("message", "Unknown error.")
+        return {
+            "status": "unavailable",
+            "message": f"VirusTotal error: {error_msg}",
+        }
+
+    attrs = data.get("data", {}).get("attributes", {})
+
+    analysis_stats = attrs.get("last_analysis_stats", {})
+
+    result = {
+        "status": "ok",
+        "ip_address": data.get("data", {}).get("id"),
+        "country": attrs.get("country"),
+        "as_owner": attrs.get("as_owner"),
+        "network": attrs.get("network"),
+        "malicious": analysis_stats.get("malicious", 0),
+        "suspicious": analysis_stats.get("suspicious", 0),
+        "harmless": analysis_stats.get("harmless", 0),
+        "undetected": analysis_stats.get("undetected", 0),
+        "timeout": analysis_stats.get("timeout", 0),
+        "last_analysis_date": attrs.get("last_analysis_date"),
     }
 
     return result

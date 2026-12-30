@@ -246,3 +246,53 @@ Copy this block. Write "None" where a section does not apply.
 - Live check not completed (no real API key available).
 
 **Next step:** Phase 3 (VirusTotal integration and result comparison).
+
+## 2026-12-30 - Phase 3 complete: VirusTotal integration and result comparison
+
+**Phase:** Phase 3
+
+**Completed:** VirusTotal API integration and side-by-side result comparison with AbuseIPDB.
+
+**Files created or modified:**
+- Modified `providers.py` (added `check_ip_with_virustotal`)
+- Modified `tests/test_providers.py` (added 10 VirusTotal tests)
+- Modified `app.py` (added `compare_results`, calls both providers)
+- Modified `templates/index.html` (side-by-side display)
+- Modified `static/style.css` (side-by-side layout with flexbox)
+- Modified `tests/test_app.py` (updated for both providers, added 7 comparison tests)
+- Modified `README.md`, `PLAN.md` and `LOG.md`
+
+**What was implemented:** Added `check_ip_with_virustotal(ip_address)` to providers.py that calls the VirusTotal API v3 endpoint `GET /v3/ip_addresses/{ip}` with the `x-apikey` header. Returns a dictionary with `status` of `ok`, `no_data` (404) or `unavailable`. The Flask app now calls both providers and passes results to `compare_results()`, which uses simple if/else rules to generate a plain English summary. The template shows both result cards side by side.
+
+**How it works:** When the user submits a valid public IPv4 address, `app.py` calls both `check_ip_with_abuseipdb` and `check_ip_with_virustotal`. The `compare_results` function checks if AbuseIPDB has a positive confidence score (abuse_warning) and if VirusTotal has any malicious or suspicious detections (vt_warning). Based on the combination, it returns one of several summary messages explaining agreement, disagreement, or unavailability. No combined score is created.
+
+**Important functions:**
+- `check_ip_with_virustotal(ip_address)`: Calls VirusTotal API v3 and returns `status`, `malicious`, `suspicious`, `harmless`, `undetected`, `country`, `as_owner`, `network`, `last_analysis_date`.
+- `compare_results(abuseipdb_result, virustotal_result)`: Returns `summary` string, `abuse_warning` and `vt_warning` booleans based on if scores are above zero.
+
+**Decisions and reasons:**
+- Used `no_data` status for VT 404 responses (distinct from `unavailable`) to show different messaging.
+- Placed `both_unavailable` check before `only_one_has_warning` and `neither_has_warning` to ensure unavailable providers take precedence.
+- Kept providers independent - one failure does not hide the other.
+- No combined risk score to avoid misleading users about overall safety.
+
+**Official VirusTotal API documentation consulted:**
+- VT API v3 IP info: https://docs.virustotal.com/reference/ip-info
+- Endpoint: `GET https://www.virustotal.com/api/v3/ip_addresses/{ip}`
+- Authentication: `x-apikey` header
+- Attributes: `last_analysis_stats` (malicious, suspicious, harmless, undetected, timeout), `country`, `as_owner`, `network`, `last_analysis_date`
+- Note: IoC submitted/queried via VT API is added to VT dataset and accessible to community.
+
+**Official AbuseIPDB documentation verified:**
+- `maxAgeInDays=30` is the correct maximum for free accounts on the `/check` endpoint (not 90 as previously documented in PLAN.md - corrected)
+- PLAN.md Phase 2 updated to reflect correct maxAgeInDays value.
+
+**Tests and actual results:**
+- 60 tests ran and all passed.
+- Provider tests: 12 AbuseIPDB + 11 VirusTotal = 23 provider tests.
+- App tests: 5 route tests (updated for dual providers).
+- Comparison tests: 7 tests covering all rows in the comparison table.
+- No combined score used - verified by `test_no_combined_score`.
+- Live check not completed (no real API keys available).
+
+**Next step:** Phase 4 (CSV report export).

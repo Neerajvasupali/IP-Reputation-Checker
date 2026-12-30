@@ -13,13 +13,16 @@ The application runs locally on your computer.
 pip install -r requirements.txt
 ```
 
-3. Add your AbuseIPDB API key to the environment:
+3. Add your API keys to the environment:
 
 ```bash
 export ABUSEIPDB_API_KEY="your_key_here"
+export VIRUSTOTAL_API_KEY="your_key_here"
 ```
 
 To get an AbuseIPDB key, go to your [AbuseIPDB account API page](https://www.abuseipdb.com/account/api/keys).
+
+To get a VirusTotal key, go to your [VirusTotal account API page](https://www.virustotal.com/gui/user/apikey).
 
 You can also copy `.env.example` to `.env` and add your key there, then run:
 ```bash
@@ -46,7 +49,7 @@ When an unfamiliar IP address appears in a log or an alert, checking it often me
 
 This project aims to show the results from more than one provider on a single page, explain disagreements in plain language and be clear about what is not known.
 
-## Current Features (Phase 2)
+## Current Features (Phase 3)
 
 These features are implemented and working:
 
@@ -54,16 +57,17 @@ These features are implemented and working:
 - Support for defanged addresses, such as `8[.]8[.]8[.]8`
 - Clear error messages for invalid input
 - Simple dashboard page with input form
-- AbuseIPDB integration with abuse confidence score, total reports, distinct reporters, country, ISP, domain, usage type and last reported date
-- Friendly error messages when AbuseIPDB is unavailable
+- AbuseIPDB integration with abuse confidence score, total reports, distinct reporters, country, ISP and last reported date
+- VirusTotal integration with malicious, suspicious, harmless and undetected counts, country, network owner and network
+- Side-by-side comparison of both providers
+- Plain English explanation when providers agree or disagree
+- Friendly error messages when either provider is unavailable
+- One provider continues to work when the other is unavailable
 
 ## Planned Features
 
 Additional features coming in later phases:
 
-- Malicious and suspicious detection counts
-- Clear explanations when providers disagree
-- Useful messages when a provider is unavailable
 - CSV report download
 
 ## Technology Stack
@@ -102,7 +106,7 @@ Things to know about using these services:
 |---|---|---|
 | 1 | Project setup, basic Flask application and IP validation | **Done** |
 | 2 | AbuseIPDB integration | **Done** |
-| 3 | VirusTotal integration and result comparison | Not started |
+| 3 | VirusTotal integration and result comparison | **Done** |
 | 4 | CSV report export | Not started |
 | 5 | Dashboard refinement, testing and documentation | Not started |
 
