@@ -1,4 +1,10 @@
-"""Tests for the Flask application."""
+"""Tests for the Flask application.
+
+Every test replaces real network calls with unittest.mock so no live API
+requests are made.  This is called mocking: we replace check_ip_with_abuseipdb
+and check_ip_with_virustotal with functions that return stored data instead
+of going over the network.  The app still processes the results normally.
+"""
 
 import csv
 import io
@@ -8,11 +14,10 @@ from unittest.mock import patch
 from app import (
     app,
     build_overview,
-    compare_results,
-    protect_csv_field,
     readable_date,
-    results_to_csv_row,
 )
+from comparison import compare_results
+from report import protect_csv_field, results_to_csv_row
 
 
 # check_ip_with_virustotal always returns every count when the status is ok.
@@ -386,8 +391,19 @@ class TestCompareResults(unittest.TestCase):
         result = compare_results(abuse, vt)
         self.assertEqual(result["level"], "incomplete")
 
-    def test_reports_with_zero_confidence_are_a_warning(self):
+    def test_score_0_with_reports_not_a_warning(self):
+        """A score of 0 means no confident determination -- reports alone do NOT warn."""
         abuse = {"status": "ok", "abuse_confidence_score": 0, "total_reports": 2}
+        vt = {"status": "ok", "malicious": 0, "suspicious": 0}
+        result = compare_results(abuse, vt)
+        self.assertFalse(result["abuse_warning"])
+        self.assertEqual(result["level"], "neutral")
+        # The summary must not say "no reports" or imply the IP is clean.
+        self.assertNotIn("reports", result["summary"].lower())
+
+    def test_score_above_0_is_a_warning(self):
+        """AbuseIPDB score > 0 always triggers a warning, regardless of report count."""
+        abuse = {"status": "ok", "abuse_confidence_score": 25, "total_reports": 2}
         vt = {"status": "ok", "malicious": 0, "suspicious": 0}
         result = compare_results(abuse, vt)
         self.assertTrue(result["abuse_warning"])

@@ -60,7 +60,17 @@ class TestCheckIpWithAbuseipdb(unittest.TestCase):
 
     @patch("providers.requests.get")
     @patch("providers.ABUSEIPDB_API_KEY", "fake-key")
+    def test_too_many_redirects(self, mock_get, *args):
+        """Other RequestException subclasses (e.g. TooManyRedirects) return unavailable."""
+        mock_get.side_effect = requests.exceptions.TooManyRedirects("Redirect loop")
+        result = check_ip_with_abuseipdb("8.8.8.8")
+        self.assertEqual(result["status"], "unavailable")
+        self.assertIn("failed", result["message"])
+
+    @patch("providers.requests.get")
+    @patch("providers.ABUSEIPDB_API_KEY", "fake-key")
     def test_connection_error(self, mock_get, *args):
+        """ConnectionError (server unreachable) returns unavailable."""
         mock_get.side_effect = requests.exceptions.ConnectionError("Connection refused")
         result = check_ip_with_abuseipdb("8.8.8.8")
         self.assertEqual(result["status"], "unavailable")
@@ -155,6 +165,34 @@ class TestCheckIpWithAbuseipdb(unittest.TestCase):
 
     @patch("providers.requests.get")
     @patch("providers.ABUSEIPDB_API_KEY", "fake-key")
+    def test_score_0_with_reports_returned(self, mock_get, *args):
+        """Score 0 with reports: both values must be preserved in the result."""
+        response_data = {
+            "data": {
+                "ipAddress": "8.8.8.8",
+                "abuseConfidenceScore": 0,
+                "totalReports": 5,
+                "numDistinctUsers": 2,
+                "countryCode": "US",
+                "countryName": "United States",
+                "isp": "Google LLC",
+                "domain": "",
+                "usageType": "ISP",
+                "lastReportedAt": None,
+                "isWhitelisted": False,
+            }
+        }
+        mock_response = unittest.mock.Mock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = response_data
+        mock_get.return_value = mock_response
+        result = check_ip_with_abuseipdb("8.8.8.8")
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["abuse_confidence_score"], 0)
+        self.assertEqual(result["total_reports"], 5)
+
+    @patch("providers.requests.get")
+    @patch("providers.ABUSEIPDB_API_KEY", "fake-key")
     def test_api_key_not_in_result(self, mock_get, *args):
         mock_response = unittest.mock.Mock()
         mock_response.status_code = 401
@@ -228,6 +266,15 @@ class TestCheckIpWithVirustotal(unittest.TestCase):
         result = check_ip_with_virustotal("8.8.8.8")
         self.assertEqual(result["status"], "unavailable")
         self.assertIn("connect", result["message"])
+
+    @patch("providers.requests.get")
+    @patch("providers.VIRUSTOTAL_API_KEY", "fake-key")
+    def test_too_many_redirects(self, mock_get, *args):
+        """TooManyRedirects (other RequestException subclass) returns unavailable."""
+        mock_get.side_effect = requests.exceptions.TooManyRedirects("Redirect loop")
+        result = check_ip_with_virustotal("8.8.8.8")
+        self.assertEqual(result["status"], "unavailable")
+        self.assertIn("failed", result["message"])
 
     @patch("providers.requests.get")
     @patch("providers.VIRUSTOTAL_API_KEY", "fake-key")
