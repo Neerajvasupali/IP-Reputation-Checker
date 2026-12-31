@@ -56,9 +56,38 @@ Use Python, Flask, Requests, HTML, CSS and minimal JavaScript.
 - Give each function one job. Use clear, natural names for files, functions, variables and UI labels.
 - Avoid deep nesting, complicated expressions, clever one-liners and shortcuts.
 - Avoid unnecessary classes, inheritance, dataclasses, enums, custom decorators and abstractions. Standard Flask decorators and `unittest` classes are fine.
-- Avoid excessive type annotations and docstrings. Comment only when it explains something meaningful.
 - Follow basic PEP 8 conventions.
 - Before adding complexity, ask whether simpler Python would work correctly. If it would, use it. Never give up correctness, security or error handling for simplicity.
+
+## Comments and Documentation
+
+Every Python file in this project, including tests, must be documented so a beginner can understand it without external references. Do not skip comments because the code "speaks for itself" -- beginners need guidance.
+
+### File-level comment
+At the top of every file, a docstring explaining:
+- What the file does in one sentence.
+- How it connects to the other modules (who calls it, what it calls).
+
+### Function docstrings
+Every function gets a short docstring saying:
+- What it takes as input.
+- What it returns.
+- Why it exists (not just "does X" but "so that callers don't need to...").
+
+### Inline comments
+Inside each function, a comment above each logical step explaining in plain English:
+- What happens at this step and why.
+- Any non-obvious design decision, workaround or trade-off.
+
+Comments are especially important for:
+- Public IPv4 validation, defanged IPs and multicast checks.
+- HTTP status codes (401, 422, 429, 500 etc.).
+- Request timeouts and the requests library exceptions.
+- Flask routes, the session secret key and session storage.
+- CSV formula injection and the OWASP protection pattern.
+- Mocking in tests (what is being replaced and why).
+
+Do not repeat the code line by line. Explain the why.
 
 ## API Documentation First
 

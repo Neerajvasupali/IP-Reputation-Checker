@@ -195,7 +195,7 @@ Add VirusTotal and explain the two results side by side.
 
 A provider has a warning sign when:
 
-- AbuseIPDB: the confidence score or the report count is above 0.
+- AbuseIPDB: the abuse confidence **score** is above 0. Reports alone do NOT trigger a warning; a score of 0 means no confident determination has been made.
 - VirusTotal: the malicious or suspicious count is above 0.
 
 | Situation | Message shown |

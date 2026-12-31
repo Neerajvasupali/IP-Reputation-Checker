@@ -425,3 +425,58 @@ Copy this block. Write "None" where a section does not apply.
 - Not tested: live API calls, Firefox, Safari, real phones, screen readers and opening the CSV in a spreadsheet program.
 
 **Next step:** Live check with real API keys.
+
+## 2026-12-31 - Fix comparison logic, add RequestException fallback, restructure code
+
+**Phase:** Maintenance (fixes and refactoring)
+
+**Completed:** Comparison rule corrected, RequestException fallback added, code restructured into new modules, full beginner-friendly comments added, tests updated and expanded.
+
+**Files created or modified:**
+- Created `comparison.py` (moved `compare_results` from `app.py`)
+- Created `report.py` (moved CSV functions from `app.py`)
+- Modified `providers.py` (added `unavailable()` helper, added `RequestException` catch, added full comments)
+- Modified `app.py` (uses new modules, removed moved functions, added full comments)
+- Modified `validator.py` (added full beginner-friendly comments)
+- Modified `tests/test_app.py` (fixed imports, updated comparison tests, added new tests)
+- Modified `tests/test_providers.py` (added `TooManyRedirects` tests for both providers, added AbuseIPDB score-0-with-reports test)
+- Modified `AGENTS.md` (added "Comments and Documentation" section replacing the "avoid excessive comments" rule)
+- Modified `README.md` (added "How It Works" table)
+- Modified `PLAN.md` (fixed AbuseIPDB warning rule)
+
+**What was implemented:**
+
+1. **Fixed comparison logic**: AbuseIPDB now warns only when `abuse_confidence_score > 0`. The `total_reports` field alone no longer triggers a warning. A score of 0 with reports present returns `abuse_warning = False` and the neutral "no warning signs" summary, which says "this does not mean the IP is safe". The summary does not say "no reports".
+
+2. **Fixed unhandled request errors**: Both providers now catch `requests.exceptions.RequestException` as a fallback (after `Timeout` and `ConnectionError`), returning `"unavailable"` with a generic message. This handles `TooManyRedirects`, `InvalidURL`, and any other subclass.
+
+3. **Simplified and restructured**: Added `unavailable(message)` helper in `providers.py`. Moved `compare_results` to `comparison.py`. Moved CSV functions (with column names defined once in `_CSV_COLUMNS`) to `report.py`. Flask routes remain in `app.py`.
+
+4. **Full beginner-friendly comments**: Every Python file now has a file-level docstring, per-function docstrings, and inline comments explaining each logical step and why. Topics covered: defanged IPs, public IPv4 vs multicast, HTTP status codes, timeouts, RequestException hierarchy, Flask routes, session secret key, session storage, CSV formula injection, mocking.
+
+**How it works:** See each file's top docstring. Key changes: `comparison.py` is the single place for comparison rules; `report.py` is the single place for CSV columns; `providers.py` uses `unavailable()` for all error returns.
+
+**Important functions:**
+- `compare_results()` in `comparison.py`: warning condition now only checks `score > 0`
+- `unavailable(message)` in `providers.py`: replaces repeated dict literals
+- `protect_csv_field()` in `report.py`: OWASP CSV injection protection
+- `_CSV_COLUMNS` in `report.py`: written once, used by both `results_to_csv_row()` and `build_csv()`
+
+**Decisions and reasons:**
+- A score of 0 means "no confident abuse determination" per AbuseIPDB semantics. Reporting that as a warning would be inaccurate and alarming for IPs that are simply unrated.
+- `RequestException` is the base class for `Timeout`, `ConnectionError`, `TooManyRedirects`, etc. Catching it after the specific subclasses means those specific messages are preserved while unknown subclasses still return a clean error.
+- Moved CSV columns to a single `_CSV_COLUMNS` constant to prevent drift between `results_to_csv_row` and the `/download` route.
+- Comments in every file because this is a learning project; beginners should not need external documentation to follow the logic.
+
+**Official API documentation consulted:** Same as previous entries (AbuseIPDB check endpoint, VirusTotal IP info). The fix is based on semantics: `abuseConfidenceScore` of 0 means "unrated" not "clean"; `totalReports` is a count, not a confidence signal.
+
+**Problems and solutions:**
+- `NameError: _both_warn` -- fixed typo to `_both_warns`.
+- Test assertion `"no"` in summary falsely matched "No warning signs" -- changed to `assertNotIn("reports", ...)` to check the specific incorrect claim.
+
+**Tests and actual results:**
+- 105 tests ran and all passed.
+- New tests: `test_score_0_with_reports_not_a_warning`, `test_score_above_0_is_a_warning`, `test_too_many_redirects` (AbuseIPDB), `test_too_many_redirects` (VirusTotal), `test_score_0_with_reports_returned` (AbuseIPDB).
+- No live API calls made.
+
+**Next step:** None specified by user.

@@ -79,6 +79,18 @@ Enter an address and press Enter or select **Check IP**. The two provider result
 - HTML, CSS and a small script for the dashboard, with no frontend framework or build step
 - The [Inter](https://github.com/rsms/inter) font, served from the app under the [SIL Open Font License](static/inter-license.txt)
 
+## How It Works
+
+Each Python module has one job. Reading them in this order gives the full picture:
+
+| File | Role |
+|---|---|
+| `validator.py` | Cleans defanged input and checks that an address is a public IPv4. |
+| `providers.py` | Calls AbuseIPDB and VirusTotal, parses their JSON responses, handles errors. |
+| `comparison.py` | Compares both providers' results and produces a plain-language summary. |
+| `report.py` | Builds the CSV file with column names written once and formula-injection protection. |
+| `app.py` | Web entry point: Flask routes, session storage, and template rendering. |
+
 ## Threat Intelligence Providers
 
 | Provider | What it is used for |
